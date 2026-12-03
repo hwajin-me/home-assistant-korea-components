@@ -346,6 +346,55 @@ class TestKepcoDeviceMock:
         )
 
     @pytest.mark.asyncio
+    async def test_online_usage_fetched_even_when_legacy_is_healthy(
+        self, kepco_device, mock_api_client
+    ):
+        """Legacy is hourly; the fresher online sample must win while it is up."""
+        device = kepco_device
+        old = (datetime.now(TZ_ASIA_SEOUL) - timedelta(hours=1)).isoformat()
+        mock_api_client.async_get_recent_usage.return_value = {
+            "result": {"F_AP_QT": "100", "ST_TIME": old}
+        }
+        mock_api_client.async_get_usage_info.return_value = {"result": {}}
+        online = device.online_client = AsyncMock()
+        online.login_rejected = False
+        online.logged_in = True
+        online.async_get_power_planner.return_value = {
+            "dma_powerPlanner": {"RETURN_CD": "00", "F_AP_QT": "101.5"}
+        }
+        await device.async_update()
+        online.async_get_power_planner.assert_awaited_once()
+        assert (
+            device.get_current_usage() == "101.5" or device.get_current_usage() == 101.5
+        )
+
+    @pytest.mark.asyncio
+    async def test_online_realtime_off_skips_online_while_legacy_healthy(
+        self, kepco_device, mock_api_client
+    ):
+        device = kepco_device
+        device.online_realtime = False
+        mock_api_client.async_get_recent_usage.return_value = {
+            "result": {
+                "F_AP_QT": "100",
+                "ST_TIME": datetime.now(TZ_ASIA_SEOUL).isoformat(),
+            }
+        }
+        mock_api_client.async_get_usage_info.return_value = {"result": {}}
+        online = device.online_client = AsyncMock()
+        online.login_rejected = False
+        online.logged_in = True
+        await device.async_update()
+        online.async_get_power_planner.assert_not_awaited()
+
+        mock_api_client.async_get_recent_usage.side_effect = KepcoApiError("down")
+        online.async_get_power_planner.return_value = {
+            "dma_powerPlanner": {"RETURN_CD": "00", "F_AP_QT": "7"}
+        }
+        await device.async_update()
+        online.async_get_power_planner.assert_awaited_once()
+
+    @pytest.mark.asyncio
     async def test_meter_time_never_touches_legacy_sample(
         self, kepco_device, mock_api_client
     ):
@@ -354,6 +403,8 @@ class TestKepcoDeviceMock:
         mock_api_client.async_get_recent_usage.side_effect = KepcoApiError("down")
         await device.async_update()
         legacy_time = datetime.now(TZ_ASIA_SEOUL).isoformat()
+        # Online has nothing newer this round, so the legacy sample is kept.
+        device.online_client.async_get_power_planner.side_effect = KepcoApiError("x")
         mock_api_client.async_get_recent_usage.side_effect = None
         mock_api_client.async_get_recent_usage.return_value = {
             "result": {"F_AP_QT": "251", "ST_TIME": legacy_time}

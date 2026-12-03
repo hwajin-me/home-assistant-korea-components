@@ -400,12 +400,16 @@ async def test_kepco_options_update_applies_interval_without_reload():
     entry.entry_id = "kepco_entry"
     entry.options = {"scan_interval_minutes": 30}
     hass = MagicMock()
-    hass.data = {DOMAIN: {"kepco_entry": {"coordinator": coordinator}}}
+    hass.data = {
+        DOMAIN: {"kepco_entry": {"coordinator": coordinator, "device": MagicMock()}}
+    }
 
     await _async_kepco_options_updated(hass, entry)
     assert coordinator.update_interval == timedelta(minutes=30)
     coordinator.async_request_refresh.assert_awaited_once()
 
-    # Unchanged interval does not trigger another refresh.
+    # Toggling the online-realtime option reaches the device and refreshes.
+    entry.options = {"scan_interval_minutes": 30, "online_realtime": False}
     await _async_kepco_options_updated(hass, entry)
-    coordinator.async_request_refresh.assert_awaited_once()
+    assert hass.data[DOMAIN]["kepco_entry"]["device"].online_realtime is False
+    assert coordinator.async_request_refresh.await_count == 2

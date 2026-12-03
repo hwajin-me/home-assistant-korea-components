@@ -657,10 +657,12 @@
         "title": "한전 설정",
         "description": "실시간 사용량·예상 요금·계정 정보를 가져오는 주기를 설정합니다.",
         "data": {
-          "scan_interval_minutes": "갱신 주기(분)"
+          "scan_interval_minutes": "갱신 주기(분)",
+          "online_realtime": "한전:ON 실시간 조회 병행"
         },
         "data_description": {
-          "scan_interval_minutes": "5–1440분, 기본 5분. 저장하면 재시작 없이 바로 적용됩니다."
+          "scan_interval_minutes": "5–1440분, 기본 5분. 저장하면 재시작 없이 바로 적용됩니다.",
+          "online_realtime": "켜면 매 갱신마다 online.kepco.co.kr도 조회해 시간 단위 구 서비스보다 최신 사용량을 반영합니다(요청 증가). 끄면 구 서비스 장애 때만 조회합니다."
         }
       }
     },

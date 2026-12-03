@@ -651,10 +651,12 @@
         "title": "KEPCO 設定",
         "description": "リアルタイム使用量・予想料金・アカウント情報を取得する間隔を設定します。",
         "data": {
-          "scan_interval_minutes": "更新間隔（分）"
+          "scan_interval_minutes": "更新間隔（分）",
+          "online_realtime": "KEPCO:ON を毎回取得"
         },
         "data_description": {
-          "scan_interval_minutes": "5〜1440分、既定は5分。保存するとリロードなしで即時反映されます。"
+          "scan_interval_minutes": "5〜1440分、既定は5分。保存するとリロードなしで即時反映されます。",
+          "online_realtime": "オンにすると更新ごとに online.kepco.co.kr も取得し、時間単位の旧サービスより新しい使用量を反映します（リクエスト増）。オフは旧サービス障害時のみ取得します。"
         }
       }
     },

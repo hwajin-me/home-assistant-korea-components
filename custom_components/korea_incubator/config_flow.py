@@ -1952,6 +1952,11 @@ class KoreaOptionsFlow(config_entries.OptionsFlow):
     async def async_step_kepco_options(self, user_input=None):
         """Configure how often KEPCO usage and bill data is refreshed."""
         from .kepco.const import (
+            CONF_ONLINE_REALTIME,
+            kepco_online_realtime,
+            kepco_scan_minutes,
+        )
+        from .kepco.const import (
             CONF_SCAN_INTERVAL_MINUTES as KEPCO_SCAN_INTERVAL,
         )
         from .kepco.const import (
@@ -1959,9 +1964,6 @@ class KoreaOptionsFlow(config_entries.OptionsFlow):
         )
         from .kepco.const import (
             MIN_SCAN_INTERVAL_MINUTES as KEPCO_MIN_INTERVAL,
-        )
-        from .kepco.const import (
-            kepco_scan_minutes,
         )
 
         if user_input is not None:
@@ -1980,6 +1982,10 @@ class KoreaOptionsFlow(config_entries.OptionsFlow):
                         vol.Coerce(int),
                         vol.Range(min=KEPCO_MIN_INTERVAL, max=KEPCO_MAX_INTERVAL),
                     ),
+                    vol.Required(
+                        CONF_ONLINE_REALTIME,
+                        default=kepco_online_realtime(self._config_entry.options),
+                    ): bool,
                 }
             ),
         )

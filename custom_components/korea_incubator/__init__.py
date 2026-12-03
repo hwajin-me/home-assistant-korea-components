@@ -105,7 +105,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     update_interval: timedelta = timedelta(minutes=20)
     kepco_degraded = False
     if service == "kepco":
-        from .kepco.const import kepco_scan_interval
+        from .kepco.const import kepco_online_realtime, kepco_scan_interval
 
         update_interval = kepco_scan_interval(entry.options)
         device = KepcoDevice(
@@ -115,6 +115,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             entry.data.get(CONF_PASSWORD),
             curl_cffi.AsyncSession(impersonate="chrome120"),
         )
+        device.online_realtime = kepco_online_realtime(entry.options)
         try:
             if not await device.api_client.async_login(
                 entry.data.get(CONF_USERNAME), entry.data.get(CONF_PASSWORD)
@@ -698,12 +699,12 @@ async def _async_cj_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> 
 
 async def _async_kepco_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Apply the KEPCO polling interval without reloading the entry."""
-    from .kepco.const import kepco_scan_interval
+    from .kepco.const import kepco_online_realtime, kepco_scan_interval
 
-    coordinator = hass.data[DOMAIN][entry.entry_id]["coordinator"]
+    store = hass.data[DOMAIN][entry.entry_id]
+    coordinator = store["coordinator"]
+    store["device"].online_realtime = kepco_online_realtime(entry.options)
     interval = kepco_scan_interval(entry.options)
-    if coordinator.update_interval == interval:
-        return
     coordinator.update_interval = interval
     await coordinator.async_request_refresh()
 

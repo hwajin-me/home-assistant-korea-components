@@ -367,13 +367,18 @@ async def test_config_flow_kepco_allows_maintenance_and_options_set_interval(
     assert form["type"] == "form"
     assert form["step_id"] == "kepco_options"
     assert not form.get("description_placeholders")
-    assert form["data_schema"]({}) == {"scan_interval_minutes": 5}
+    assert form["data_schema"]({}) == {
+        "scan_interval_minutes": 5,
+        "online_realtime": True,
+    }
     with pytest.raises(vol.Invalid):
         form["data_schema"]({"scan_interval_minutes": 1})
 
-    done = await opt_flow.async_step_kepco_options({"scan_interval_minutes": 30})
+    done = await opt_flow.async_step_kepco_options(
+        {"scan_interval_minutes": 30, "online_realtime": False}
+    )
     assert done["type"] == "create_entry"
-    assert done["data"] == {"scan_interval_minutes": 30}
+    assert done["data"] == {"scan_interval_minutes": 30, "online_realtime": False}
 
 
 def test_kepco_scan_interval_clamps_and_defaults():

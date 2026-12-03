@@ -1,3 +1,4 @@
+import asyncio
 from collections.abc import Mapping
 from datetime import datetime, timedelta
 from typing import Any
@@ -63,6 +64,8 @@ class KepcoDevice:
         self._preview_fetched_at: datetime | None = None
         self._meter_read_at: datetime | None = None
         self._online_fields: set[str] = set()
+        # True: poll online.kepco.co.kr every update; False: only when legacy fails.
+        self.online_realtime = True
 
     @property
     def unique_id(self) -> str:
@@ -83,10 +86,31 @@ class KepcoDevice:
         return self._legacy_available or not self.is_power_planner_stale()
 
     async def async_update(self):
-        """Fetch data from KEPCO API; fall back to online powerPlanner data."""
+        """Fetch legacy and online KEPCO data; either side may cover for the other."""
+        # Legacy (hourly aggregates) and online (fresher powerPlanner) are
+        # independent hosts: fetch them concurrently so one slow side does not
+        # add to the other. The online side never raises.
+        if self.online_realtime:
+            legacy, _ = await asyncio.gather(
+                self._fetch_legacy(),
+                self._try_online_power_planner(),
+                return_exceptions=True,
+            )
+        else:
+            (legacy,) = await asyncio.gather(
+                self._fetch_legacy(), return_exceptions=True
+            )
+            if isinstance(legacy, BaseException):
+                await self._try_online_power_planner()
+        if isinstance(legacy, BaseException):
+            # Online ran while the previous legacy state still said "up": redo
+            # the merge now that legacy is known to be down so it overrides.
+            self._legacy_available = False
+            self._merge_online_account()
         try:
-            recent_usage = await self.api_client.async_get_recent_usage()
-            usage_info = await self.api_client.async_get_usage_info()
+            if isinstance(legacy, BaseException):
+                raise legacy
+            recent_usage, usage_info = legacy
             if self.last_power_planner is not None:
                 recent_usage = self._select_recent_usage(
                     recent_usage, self.last_power_planner
@@ -105,14 +129,12 @@ class KepcoDevice:
             LOGGER.debug("KEPCO data updated successfully")
         except KepcoAuthError as err:
             self._legacy_available = False
-            await self._try_online_power_planner()
             if self.is_power_planner_stale():
                 LOGGER.error(f"Authentication error updating KEPCO data: {err}")
                 raise UpdateFailed(f"Authentication error: {err}") from err
             LOGGER.warning(f"KEPCO auth error; using cached powerPlanner data: {err}")
         except KepcoApiError as err:
             self._legacy_available = False
-            await self._try_online_power_planner()
             if self.is_power_planner_stale():
                 LOGGER.warning(f"KEPCO API error updating data: {err}")
                 raise UpdateFailed(f"KEPCO API error: {err}") from err
@@ -121,11 +143,15 @@ class KepcoDevice:
             self._legacy_available = False
             # Keep the traceback reachable: this branch can hide parser bugs.
             LOGGER.debug("Unexpected KEPCO legacy update error", exc_info=True)
-            await self._try_online_power_planner()
             if self.is_power_planner_stale():
                 LOGGER.error("Error updating KEPCO data (%s)", type(err).__name__)
                 raise UpdateFailed("Error communicating with KEPCO API") from None
             LOGGER.warning("KEPCO communication error; using cached powerPlanner data")
+
+    async def _fetch_legacy(self) -> tuple[dict, dict]:
+        recent_usage = await self.api_client.async_get_recent_usage()
+        usage_info = await self.api_client.async_get_usage_info()
+        return recent_usage, usage_info
 
     async def async_refresh_online(self) -> bool:
         """Refresh from online.kepco.co.kr only; True when fresh data is held."""

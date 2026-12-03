@@ -657,10 +657,12 @@
         "title": "KEPCO Settings",
         "description": "Set how often real-time usage, estimated bill and account data are fetched.",
         "data": {
-          "scan_interval_minutes": "Refresh interval (minutes)"
+          "scan_interval_minutes": "Refresh interval (minutes)",
+          "online_realtime": "Poll KEPCO:ON every refresh"
         },
         "data_description": {
-          "scan_interval_minutes": "5–1440 minutes, default 5. Applied immediately without reloading."
+          "scan_interval_minutes": "5–1440 minutes, default 5. Applied immediately without reloading.",
+          "online_realtime": "On: also fetch online.kepco.co.kr each refresh for fresher usage than the hourly legacy data (more requests). Off: only when the legacy service fails."
         }
       }
     },
