@@ -17,8 +17,8 @@ from custom_components.korea_incubator.cj_one_delivery.api import (
 
 def test_live_response_fields_are_normalized_into_attributes() -> None:
     row = {
-        "TRSPBILLNUM": "100000000006",
-        "OGNTRSPBILLNUM": "100000000006",
+        "TRSPBILLNUM": "100000000001",
+        "OGNTRSPBILLNUM": "100000000001",
         "SCNDIVNM": "배달출발",
         "SCNDIVCD": "82",
         "SKUNM": "테스트 상품",
@@ -32,7 +32,7 @@ def test_live_response_fields_are_normalized_into_attributes() -> None:
         "PAYREQDVYN": "Y",
     }
     detail = {
-        "TRSPBILLNUM": "100000000006",
+        "TRSPBILLNUM": "100000000001",
         "SNDPRSNTELNUM": "02-000-****",
         "RCVRTELNUM": "010-0000-****",
         "FAREDIV": "03",
@@ -64,7 +64,7 @@ def test_live_response_fields_are_normalized_into_attributes() -> None:
                 "WRKHR": "042848",
                 "BRANNM": "안성MPHub",
                 "VHCNUM": "서울88아8731",
-                "MBAGTRSPBILLNUM": "100000000007",
+                "MBAGTRSPBILLNUM": "100000000002",
             },
         ],
     }
@@ -97,7 +97,7 @@ def test_live_response_fields_are_normalized_into_attributes() -> None:
     assert status.tracking_history[0]["수령인 관계"] == "본인"
     assert status.tracking_history[0]["기사사번"] == "712234"
     assert status.tracking_history[1]["차량번호"] == "서울88아8731"
-    assert status.tracking_history[1]["행낭운송장번호"] == "100000000007"
+    assert status.tracking_history[1]["행낭운송장번호"] == "100000000002"
 
 
 def _row(tracking_number: str, status_code: str, scan_time: str) -> dict:
