@@ -33,6 +33,10 @@ def interval_schema(default=DEFAULT_INTERVAL):
     }
 
 
+# Linked from the form text via a placeholder (hassfest forbids URLs in strings).
+MUNICIPALITY_CODE_URL = "https://www.code.go.kr/etc/codeFullDown.do"
+
+
 class AnimalMedicalFlow(KakaoPlaceFlow):
     """Shared steps attached to the Korea config flow."""
 
@@ -75,7 +79,7 @@ class AnimalMedicalFlow(KakaoPlaceFlow):
                 }
             ),
             errors=errors or {},
-            description_placeholders={"error": detail},
+            description_placeholders={"error": detail, "code_url": MUNICIPALITY_CODE_URL},
         )
 
     async def async_step_animal_medical(self, user_input=None):

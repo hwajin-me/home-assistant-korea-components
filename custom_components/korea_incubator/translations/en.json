@@ -376,7 +376,7 @@
           "institution_type": "Choose animal hospitals or animal pharmacies.",
           "search_method": "Road-name address is the default search method.",
           "road_address": "Address text to match, such as 서울특별시 중구 세종대로.",
-          "municipality_code": "Seven-digit open municipality code. Consult the API's municipality-code reference. [Administrative codes](https://www.code.go.kr/etc/codeFullDown.do) (not a legal-dong code).",
+          "municipality_code": "Seven-digit open municipality code. Consult the API's municipality-code reference. [Administrative codes]({code_url}) (not a legal-dong code).",
           "scan_interval_minutes": "1–1440 minutes, default 60. Resumes from the last successful fetch after restart; reload/settings changes fetch immediately."
         }
       },

@@ -376,7 +376,7 @@
           "institution_type": "동물병원 또는 동물약국을 선택합니다.",
           "search_method": "기본 검색 방법은 도로명주소입니다.",
           "road_address": "예: 서울특별시 중구 세종대로처럼 포함 검색할 주소입니다.",
-          "municipality_code": "7자리 개방자치단체코드입니다. API 참고문서의 개방자치단체코드 표를 확인하세요. [행정표준코드 다운로드](https://www.code.go.kr/etc/codeFullDown.do) (법정동코드와 다름)",
+          "municipality_code": "7자리 개방자치단체코드입니다. API 참고문서의 개방자치단체코드 표를 확인하세요. [행정표준코드 다운로드]({code_url}) (법정동코드와 다름)",
           "scan_interval_minutes": "1~1440분, 기본 60분. 재시작해도 마지막 성공한 조회 시각부터 계산하며, 다시 불러오기/설정 변경은 즉시 조회합니다."
         }
       },

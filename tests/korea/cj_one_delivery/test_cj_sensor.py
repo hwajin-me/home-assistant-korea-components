@@ -29,8 +29,8 @@ class _Status:
     last_event_time: str | None = "2026-08-06 12:00:00"
     status_code: str | None = "82"
     status_message: str | None = "배송 출발하였습니다."
-    sender_phone: str | None = "02-000-****"
-    receiver_phone: str | None = "010-0000-****"
+    sender_phone: str | None = "02-1234-****"
+    receiver_phone: str | None = "010-1234-****"
     receiver_area: str | None = "이태원동"
     registered_at: str | None = "2026-08-06 09:00:00.0"
     courier_name: str | None = "홍길동"
@@ -42,7 +42,7 @@ class _Status:
     fare_type: str | None = "선불"
     fare_amount: str | None = "1750"
     is_return: bool = False
-    original_tracking_number: str | None = "100000000005"
+    original_tracking_number: str | None = "123456789012"
     delivery_type_code: str | None = "02"
     parcel_type_code: str | None = "01"
     recipient_relation: str | None = "본인"
@@ -114,10 +114,10 @@ async def test_one_sensor_per_active_parcel_and_dynamic_growth() -> None:
 
 def test_parcel_sensor_contains_all_delivery_attributes() -> None:
     status = _Status(
-        "100000000005",
+        "123456789012",
         basic_info={"배송기사": "홍길동(010-0000-0000)", "운임구분": "선불"},
         tracking_history=[{"상태": "집화처리", "위치": "서울"}],
-        raw={"TRSPBILLNUM": "100000000005", "SCNDIVCD": "30"},
+        raw={"TRSPBILLNUM": "123456789012", "SCNDIVCD": "30"},
     )
     coordinator = MagicMock()
     coordinator.config_entry.entry_id = "entry"
@@ -128,7 +128,7 @@ def test_parcel_sensor_contains_all_delivery_attributes() -> None:
     attributes = sensor.extra_state_attributes
 
     assert sensor.native_value == "상품이동중"
-    assert attributes["tracking_number"] == "100000000005"
+    assert attributes["tracking_number"] == "123456789012"
     assert attributes["sender"] == "보내는 분"
     assert attributes["receiver"] == "받는 분"
     assert attributes["courier"] == "홍길동(010-0000-0000)"
@@ -138,7 +138,7 @@ def test_parcel_sensor_contains_all_delivery_attributes() -> None:
     assert attributes["courier_name"] == "홍길동"
     assert attributes["estimated_delivery_time"] == "20~22시"
     assert attributes["fare_amount"] == "1750"
-    assert attributes["tracking_url"].endswith("100000000005")
+    assert attributes["tracking_url"].endswith("123456789012")
     assert attributes["recipient_relation"] == "본인"
     assert attributes["delivery_proof_path"] == "/service/delivery-proof.jpg"
     assert attributes["payment_required"] is True
@@ -232,14 +232,14 @@ def test_stale_parcel_registry_entry_is_removed_during_setup() -> None:
 
 def test_last_event_sensor_uses_normalized_enum_state_and_attributes() -> None:
     previous = _Status(
-        "100000000005",
+        "123456789012",
         status="상품이동중",
         status_code="42",
         last_location="곤지암Hub",
         last_event_time="2026-08-07 10:00:00",
     )
     current = _Status(
-        "100000000005",
+        "123456789012",
         status="배달출발",
         status_code="82",
         status_message="배송 출발하였습니다.",
