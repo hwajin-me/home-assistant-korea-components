@@ -20,5 +20,7 @@ jobs:
         run: python -m pip install -r test-requirements.txt homeassistant==2026.2.3
       - name: Offline regression suite
         run: python -m pytest tests --cov=custom_components.korea_incubator --cov-branch --cov-report=term-missing --cov-report=xml -W error::RuntimeWarning -W error::ResourceWarning
+      # Path-style --cov (not dotted module names): a dotted name makes coverage
+      # import the package before conftest, which breaks dbus_fast's import on Linux.
       - name: Medical and pharmacy full branch coverage
-        run: python -m pytest tests/korea/animal_medical --cov=custom_components.korea_incubator.animal_medical --cov=custom_components.korea_incubator.pharmacy --cov=custom_components.korea_incubator.llm_api.pharmacy_tool --cov-branch --cov-fail-under=100
+        run: python -m pytest tests/korea/animal_medical --cov=custom_components/korea_incubator/animal_medical --cov=custom_components/korea_incubator/pharmacy --cov=custom_components/korea_incubator/llm_api/pharmacy_tool --cov-branch --cov-fail-under=100
