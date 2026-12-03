@@ -1,7 +1,7 @@
 """Transit (Seoul subway + KakaoMap bus) LLM tools."""
+
 from __future__ import annotations
 
-from datetime import datetime
 from typing import Any
 
 import voluptuous as vol
@@ -13,7 +13,7 @@ from .base_tool import BaseKRTool
 from .render import svg_table
 
 _SUBWAY_ACCENT = "#0ea5e9"  # sky
-_BUS_ACCENT = "#16a34a"     # green
+_BUS_ACCENT = "#16a34a"  # green
 
 
 def _seconds_to_min(seconds: Any) -> str:
@@ -88,14 +88,16 @@ class GetSubwayArrivalsTool(BaseKRTool):
         arrivals: list[dict[str, Any]] = []
         for key, items in coord.data.items():
             for item in items:
-                arrivals.append({
-                    "line": item.get("line_name"),
-                    "direction": key.split("_")[0],
-                    "destination": item.get("destination"),
-                    "arrival_message": item.get("arrival_message"),
-                    "arrival_in_seconds": item.get("barvl_dt"),
-                    "train_type": item.get("train_type"),
-                })
+                arrivals.append(
+                    {
+                        "line": item.get("line_name"),
+                        "direction": key.split("_")[0],
+                        "destination": item.get("destination"),
+                        "arrival_message": item.get("arrival_message"),
+                        "arrival_in_seconds": item.get("barvl_dt"),
+                        "train_type": item.get("train_type"),
+                    }
+                )
 
         rows = [
             [
@@ -141,9 +143,7 @@ class GetBusArrivalsTool(BaseKRTool):
         {
             vol.Optional(
                 "stop_name",
-                description=(
-                    "Configured stop name. Omit to use the first stop."
-                ),
+                description=("Configured stop name. Omit to use the first stop."),
             ): str,
         }
     )
@@ -185,15 +185,19 @@ class GetBusArrivalsTool(BaseKRTool):
             novehicle = line.get("realtimeState") == "NOVEHICLE"
             t1 = arrival.get("arrivalTime") or 0
             t2 = arrival.get("arrivalTime2") or 0
-            buses_out.append({
-                "name": name,
-                "direction": arrival.get("direction"),
-                "first_arrival_seconds": t1 or None,
-                "second_arrival_seconds": t2 or None,
-                "first_arrival": _format_bus_eta(t1, novehicle=novehicle),
-                "second_arrival": _format_bus_eta(t2, novehicle=novehicle and not t2),
-                "no_service": novehicle,
-            })
+            buses_out.append(
+                {
+                    "name": name,
+                    "direction": arrival.get("direction"),
+                    "first_arrival_seconds": t1 or None,
+                    "second_arrival_seconds": t2 or None,
+                    "first_arrival": _format_bus_eta(t1, novehicle=novehicle),
+                    "second_arrival": _format_bus_eta(
+                        t2, novehicle=novehicle and not t2
+                    ),
+                    "no_service": novehicle,
+                }
+            )
 
         # Sort: arriving buses first (by ETA asc), then no-data, then 운행종료
         def _sort_key(b: dict) -> tuple[int, int]:
@@ -203,6 +207,7 @@ class GetBusArrivalsTool(BaseKRTool):
             if t <= 0:
                 return (1, 0)
             return (0, t)
+
         buses_out.sort(key=_sort_key)
 
         rows = [

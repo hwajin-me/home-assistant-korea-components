@@ -1,12 +1,12 @@
 """KakaoMap API client for Home Assistant integration."""
 
-from typing import Dict, Any, Optional
+from typing import Any
 
 import aiohttp
 from yarl import URL
 
-from .exceptions import KakaoMapConnectionError, KakaoMapDataError
 from ..const import LOGGER
+from .exceptions import KakaoMapConnectionError, KakaoMapDataError
 
 
 class KakaoMapApiClient:
@@ -22,15 +22,13 @@ class KakaoMapApiClient:
         self._base_url = "https://map.kakao.com"
         self._routing_url = "https://dapi.kakao.com/v2/routing/publictraffic"
         self._web_routing_url = f"{self._base_url}/route/pubtrans.json"
-        self._gate_token_url = (
-            f"{self._base_url}/api/v1/settings/web/gate-token"
-        )
+        self._gate_token_url = f"{self._base_url}/api/v1/settings/web/gate-token"
         self._api_key = api_key
         self._web_cookie = web_cookie
 
     async def async_coordinate_to_address(
         self, x: float, y: float, coord_system: str = "WCONGNAMUL"
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Convert coordinates to address information."""
         url = f"{self._base_url}/etc/areaAddressInfo.json"
 
@@ -79,12 +77,12 @@ class KakaoMapApiClient:
         end_x: float,
         end_y: float,
         coord_system: str = "WCONGNAMUL",
-        start_time: Optional[str] = None,
+        start_time: str | None = None,
         start_name: str = "출발",
         end_name: str = "도착",
         start_id: str = "",
         end_id: str = "",
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Get public transport route information."""
         if self._web_cookie:
             return await self._async_get_web_transport_route(
@@ -163,7 +161,7 @@ class KakaoMapApiClient:
         end_name: str,
         start_id: str,
         end_id: str,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Request the KakaoMap web route API with a fresh gate token."""
         params = {
             "sName": start_name,
@@ -226,16 +224,14 @@ class KakaoMapApiClient:
             raise KakaoMapConnectionError(f"Request failed: {e}") from e
 
     @staticmethod
-    def _normalize_route_response(data: Dict[str, Any]) -> Dict[str, Any]:
+    def _normalize_route_response(data: dict[str, Any]) -> dict[str, Any]:
         """Convert the official routing response to the integration's data shape."""
         routes = []
         for index, route in enumerate(data.get("routes", [])):
             properties = route.get("properties", {})
             steps = route.get("steps", [])
             walking_steps = [
-                step
-                for step in steps
-                if not step.get("properties", {}).get("vehicles")
+                step for step in steps if not step.get("properties", {}).get("vehicles")
             ]
             routes.append(
                 {
@@ -264,7 +260,7 @@ class KakaoMapApiClient:
             )
         return {"in_local": {"routes": routes}}
 
-    def _parse_address_response(self, data: Dict[str, Any]) -> Dict[str, Any]:
+    def _parse_address_response(self, data: dict[str, Any]) -> dict[str, Any]:
         """Parse address response data."""
         try:
             result = {
@@ -274,7 +270,7 @@ class KakaoMapApiClient:
                 "coordinates": None,
             }
 
-            if "old" in data and data["old"]:
+            if data.get("old"):
                 old_data = data["old"]
                 result["address"] = old_data.get("name", "")
                 result["region"] = data.get("region", "")
@@ -286,7 +282,7 @@ class KakaoMapApiClient:
             LOGGER.error(f"Error parsing address response: {e}")
             raise KakaoMapDataError(f"Address parsing failed: {e}")
 
-    def get_route_summary(self, transport_data: Dict[str, Any]) -> str:
+    def get_route_summary(self, transport_data: dict[str, Any]) -> str:
         """Get a summary string of the transport routes."""
         if not transport_data.get("success") or not transport_data.get("routes"):
             return "경로 정보 없음"

@@ -1,19 +1,20 @@
 """Test Safety Alert device with both mock and real scenarios."""
 
-import pytest
-import aiohttp
-from unittest.mock import AsyncMock, MagicMock, patch
 from datetime import datetime
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import aiohttp
+import pytest
+from homeassistant.helpers.update_coordinator import UpdateFailed
 
 from custom_components.korea_incubator.safety_alert.device import SafetyAlertDevice
-from custom_components.korea_incubator.safety_alert.migration import (
-    migrate_region_unique_ids,
-)
 from custom_components.korea_incubator.safety_alert.exceptions import (
     SafetyAlertConnectionError,
     SafetyAlertDataError,
 )
-from homeassistant.helpers.update_coordinator import UpdateFailed
+from custom_components.korea_incubator.safety_alert.migration import (
+    migrate_region_unique_ids,
+)
 
 
 class TestSafetyAlertDeviceMock:
@@ -167,9 +168,7 @@ class TestSafetyAlertDeviceMock:
         assert device.area_name == "서울특별시"
         assert device.area_code2 == "1111000000"
         assert device.area_code3 == "1111010100"
-        assert device.unique_id == (
-            "safety_alert_1100000000_1111000000_1111010100"
-        )
+        assert device.unique_id == ("safety_alert_1100000000_1111000000_1111010100")
 
     def test_unique_id_uses_manual_region_names_as_fallback(
         self, mock_hass, mock_session
@@ -265,9 +264,7 @@ class TestSafetyAlertDeviceMock:
             platform="korea_incubator",
             domain="sensor",
             entity_id="sensor.safety_alert_message",
-            unique_id=(
-                "korea_safety_alert_1100000000_parsed_data_data[0]_MSG_CN"
-            ),
+            unique_id=("korea_safety_alert_1100000000_parsed_data_data[0]_MSG_CN"),
         )
         binary_entry = MagicMock(
             platform="korea_incubator",
@@ -306,8 +303,7 @@ class TestSafetyAlertDeviceMock:
         registry.async_update_entity.assert_any_call(
             "binary_sensor.safety_alert",
             new_unique_id=(
-                "korea_safety_alert_1100000000_1117000000_1117068500_"
-                "safety_alert"
+                "korea_safety_alert_1100000000_1117000000_1117068500_safety_alert"
             ),
         )
         device_registry.async_update_device.assert_called_once_with(

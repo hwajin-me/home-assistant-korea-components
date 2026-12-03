@@ -1,14 +1,14 @@
 """Test GasApp API client with both mock and real API calls."""
 
-import pytest
-import aiohttp
 from unittest.mock import AsyncMock, MagicMock
+
+import aiohttp
+import pytest
 
 from custom_components.korea_incubator.gasapp.api import GasAppApiClient
 from custom_components.korea_incubator.gasapp.exceptions import (
     GasAppAuthError,
     GasAppConnectionError,
-    GasAppDataError,
 )
 
 

@@ -1,24 +1,35 @@
 """AirKorea sensors + binary_sensor + event + calendar."""
+
 from __future__ import annotations
-from datetime import datetime, date, timedelta
-from typing import Any
+
+from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
-from homeassistant.components.sensor import SensorEntity, SensorStateClass
-from homeassistant.components.binary_sensor import BinarySensorEntity, BinarySensorDeviceClass
-from homeassistant.components.event import EventEntity
+
+from homeassistant.components.binary_sensor import (
+    BinarySensorDeviceClass,
+    BinarySensorEntity,
+)
 from homeassistant.components.calendar import CalendarEntity, CalendarEvent
+from homeassistant.components.event import EventEntity
+from homeassistant.components.sensor import SensorEntity, SensorStateClass
+from homeassistant.core import callback
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
-from homeassistant.core import callback
+
 from ..const import DOMAIN
 
 KST = ZoneInfo("Asia/Seoul")
 
+
 def air_device(station_name):
-    return DeviceInfo(identifiers={(DOMAIN, f"air_{station_name}")},
-                      name=f"에어코리아 - {station_name}",
-                      manufacturer="한국환경공단", model="에어코리아",
-                      entry_type=DeviceEntryType.SERVICE)
+    return DeviceInfo(
+        identifiers={(DOMAIN, f"air_{station_name}")},
+        name=f"에어코리아 - {station_name}",
+        manufacturer="한국환경공단",
+        model="에어코리아",
+        entry_type=DeviceEntryType.SERVICE,
+    )
+
 
 POLLUTANTS = [
     ("pm10Value", "PM10 미세먼지", "㎍/㎥"),
@@ -57,19 +68,22 @@ def _parse_forecast_alerts(forecasts: list[dict], sido_filter: str = "") -> list
             if sido_filter and sido_filter not in region:
                 continue
             if grade in ("나쁨", "매우나쁨", "매우 나쁨"):
-                alerts.append({
-                    "pollutant": inform_code,
-                    "region": region,
-                    "grade": grade,
-                    "date": inform_data,
-                    "cause": inform_cause,
-                })
+                alerts.append(
+                    {
+                        "pollutant": inform_code,
+                        "region": region,
+                        "grade": grade,
+                        "date": inform_data,
+                        "cause": inform_cause,
+                    }
+                )
     return alerts
 
 
 class AirQualitySensor(CoordinatorEntity, SensorEntity):
     _attr_has_entity_name = True
     _attr_state_class = SensorStateClass.MEASUREMENT
+
     def __init__(self, coordinator, station_name, field, name, unit):
         super().__init__(coordinator)
         self._station = station_name
@@ -79,6 +93,7 @@ class AirQualitySensor(CoordinatorEntity, SensorEntity):
         self._attr_native_unit_of_measurement = unit
         self._attr_icon = "mdi:air-filter"
         self._attr_device_info = air_device(station_name)
+
     @property
     def native_value(self):
         data = (self.coordinator.data or {}).get("stations", {}).get(self._station, {})
@@ -89,6 +104,7 @@ class AirQualitySensor(CoordinatorEntity, SensorEntity):
             return float(val)
         except (ValueError, TypeError):
             return None
+
     @property
     def extra_state_attributes(self):
         data = (self.coordinator.data or {}).get("stations", {}).get(self._station, {})
@@ -105,6 +121,7 @@ class AirAlertBinarySensor(CoordinatorEntity, BinarySensorEntity):
     _attr_has_entity_name = True
     _attr_device_class = BinarySensorDeviceClass.SAFETY
     _attr_icon = "mdi:alert-decagram"
+
     def __init__(self, coordinator, station_name, sido=""):
         super().__init__(coordinator)
         self._station = station_name
@@ -112,15 +129,19 @@ class AirAlertBinarySensor(CoordinatorEntity, BinarySensorEntity):
         self._attr_unique_id = f"{DOMAIN}_air_alert_{station_name}"
         self._attr_name = "대기질 경보"
         self._attr_device_info = air_device(station_name)
+
     @property
     def is_on(self):
         alerts = _parse_forecast_alerts(
-            (self.coordinator.data or {}).get("forecast", []), self._sido)
+            (self.coordinator.data or {}).get("forecast", []), self._sido
+        )
         return len(alerts) > 0
+
     @property
     def extra_state_attributes(self):
         alerts = _parse_forecast_alerts(
-            (self.coordinator.data or {}).get("forecast", []), self._sido)
+            (self.coordinator.data or {}).get("forecast", []), self._sido
+        )
         if not alerts:
             return {"active_alerts": [], "alert_count": 0}
         return {
@@ -133,6 +154,7 @@ class AirAlertEvent(CoordinatorEntity, EventEntity):
     _attr_has_entity_name = True
     _attr_event_types = ["air_quality_alert"]
     _attr_icon = "mdi:smog"
+
     def __init__(self, coordinator, station_name, sido=""):
         super().__init__(coordinator)
         self._station = station_name
@@ -141,22 +163,28 @@ class AirAlertEvent(CoordinatorEntity, EventEntity):
         self._attr_name = "대기질 경보 이벤트"
         self._attr_device_info = air_device(station_name)
         self._last_hash = None
+
     @callback
     def _handle_coordinator_update(self):
         alerts = _parse_forecast_alerts(
-            (self.coordinator.data or {}).get("forecast", []), self._sido)
+            (self.coordinator.data or {}).get("forecast", []), self._sido
+        )
         cur_hash = str([(a["pollutant"], a["region"], a["grade"]) for a in alerts[:5]])
         if self._last_hash is not None and cur_hash != self._last_hash and alerts:
-            self._trigger_event("air_quality_alert", {
-                "alerts": alerts[:5],
-                "count": len(alerts),
-            })
+            self._trigger_event(
+                "air_quality_alert",
+                {
+                    "alerts": alerts[:5],
+                    "count": len(alerts),
+                },
+            )
         self._last_hash = cur_hash
         self.async_write_ha_state()
 
 
 class AirForecastCalendar(CoordinatorEntity, CalendarEntity):
     """Calendar showing air quality forecast alerts filtered by region."""
+
     _attr_has_entity_name = True
     _attr_icon = "mdi:calendar-alert"
 
@@ -171,7 +199,8 @@ class AirForecastCalendar(CoordinatorEntity, CalendarEntity):
     @property
     def event(self) -> CalendarEvent | None:
         alerts = _parse_forecast_alerts(
-            (self.coordinator.data or {}).get("forecast", []), self._sido)
+            (self.coordinator.data or {}).get("forecast", []), self._sido
+        )
         if not alerts:
             return None
         a = alerts[0]
@@ -213,30 +242,41 @@ class AirForecastCalendar(CoordinatorEntity, CalendarEntity):
                 if grade in ("나쁨", "매우나쁨", "매우 나쁨"):
                     bad_regions.append(f"{region}({grade})")
             if bad_regions:
-                events.append(CalendarEvent(
-                    start=dt,
-                    end=dt + timedelta(days=1),
-                    summary=f"[{inform_code}] {', '.join(bad_regions)}",
-                    description=inform_cause,
-                ))
+                events.append(
+                    CalendarEvent(
+                        start=dt,
+                        end=dt + timedelta(days=1),
+                        summary=f"[{inform_code}] {', '.join(bad_regions)}",
+                        description=inform_cause,
+                    )
+                )
         return events
 
 
 # ===== Living Weather Index Sensors =====
 
+
 def _uv_grade(val):
-    if val is None: return None
+    if val is None:
+        return None
     from . import UV_GRADES
+
     for threshold, label in UV_GRADES:
-        if val < threshold: return label
+        if val < threshold:
+            return label
     return "위험"
 
+
 def _stag_grade(val):
-    if val is None: return None
+    if val is None:
+        return None
     from . import STAG_GRADES
+
     for threshold, label in STAG_GRADES:
-        if val <= threshold: return label
+        if val <= threshold:
+            return label
     return "매우높음"
+
 
 def _get_current_index_value(data: dict) -> int | None:
     """Get current value from living index API response.
@@ -281,6 +321,7 @@ def _get_all_hourly_values(data: dict) -> dict:
 
 class UVIndexSensor(CoordinatorEntity, SensorEntity):
     """UV Index sensor."""
+
     _attr_has_entity_name = True
     _attr_icon = "mdi:sun-wireless"
     _attr_state_class = SensorStateClass.MEASUREMENT
@@ -307,6 +348,7 @@ class UVIndexSensor(CoordinatorEntity, SensorEntity):
 
 class AirStagnationSensor(CoordinatorEntity, SensorEntity):
     """Air Stagnation Index sensor."""
+
     _attr_has_entity_name = True
     _attr_icon = "mdi:weather-hazy"
     _attr_state_class = SensorStateClass.MEASUREMENT

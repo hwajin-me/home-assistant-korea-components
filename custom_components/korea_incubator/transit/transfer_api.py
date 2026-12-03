@@ -7,12 +7,14 @@ Note: These APIs require a data.go.kr service key registered for
 서울특별시_대중교통환승경로 조회 서비스 (API key = bus_api_key).
 The stSrch parameter must be URL-encoded Korean text.
 """
+
 from __future__ import annotations
-import logging
+
 import json
+import logging
 import xml.etree.ElementTree as ET
 from typing import Any
-from urllib.parse import quote
+
 import aiohttp
 
 _LOGGER = logging.getLogger(__name__)
@@ -61,16 +63,18 @@ def _extract_items_from_response(text: str) -> list[dict[str, str]]:
     return []
 
 
-async def search_location(session: aiohttp.ClientSession,
-                           api_key: str, keyword: str) -> list[dict[str, str]]:
+async def search_location(
+    session: aiohttp.ClientSession, api_key: str, keyword: str
+) -> list[dict[str, str]]:
     """Search location by keyword using Seoul bus API."""
     # URL-encode the keyword properly
     params = {"serviceKey": api_key, "stSrch": keyword}
     _LOGGER.debug("search_location: keyword=%s", keyword)
 
     try:
-        async with session.get(LOC_URL, params=params,
-                               timeout=aiohttp.ClientTimeout(total=15)) as r:
+        async with session.get(
+            LOC_URL, params=params, timeout=aiohttp.ClientTimeout(total=15)
+        ) as r:
             text = await r.text()
             _LOGGER.debug("search_location: status=%s len=%d", r.status, len(text))
     except Exception as e:
@@ -89,16 +93,17 @@ async def search_location(session: aiohttp.ClientSession,
     return results
 
 
-async def search_path(session: aiohttp.ClientSession, api_key: str,
-                       sx: str, sy: str, ex: str, ey: str) -> list[dict[str, Any]]:
+async def search_path(
+    session: aiohttp.ClientSession, api_key: str, sx: str, sy: str, ex: str, ey: str
+) -> list[dict[str, Any]]:
     """Search transit path between two coordinates."""
-    params = {"serviceKey": api_key, "startX": sx, "startY": sy,
-              "endX": ex, "endY": ey}
+    params = {"serviceKey": api_key, "startX": sx, "startY": sy, "endX": ex, "endY": ey}
     _LOGGER.debug("search_path: %s,%s -> %s,%s", sx, sy, ex, ey)
 
     try:
-        async with session.get(PATH_URL, params=params,
-                               timeout=aiohttp.ClientTimeout(total=15)) as r:
+        async with session.get(
+            PATH_URL, params=params, timeout=aiohttp.ClientTimeout(total=15)
+        ) as r:
             text = await r.text()
             _LOGGER.debug("search_path: status=%s len=%d", r.status, len(text))
     except Exception as e:

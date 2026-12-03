@@ -3,16 +3,16 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Dict, Any, Optional
+from typing import Any
 
 import aiohttp
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import UpdateFailed
 
+from ..const import DOMAIN, LOGGER
 from .api import ArisuApiClient
 from .exceptions import ArisuAuthError, ArisuConnectionError, ArisuDataError
-from ..const import DOMAIN, LOGGER
 
 
 class ArisuDevice:
@@ -37,8 +37,8 @@ class ArisuDevice:
         self._name: str = f"아리수 ({customer_number})"
         self._unique_id: str = f"arisu_{customer_number}"
         self._available: bool = True
-        self.data: Dict[str, Any] = {}
-        self._last_update_success: Optional[datetime] = None
+        self.data: dict[str, Any] = {}
+        self._last_update_success: datetime | None = None
 
     @property
     def unique_id(self) -> str:
@@ -65,7 +65,7 @@ class ArisuDevice:
         """Fetch data from Arisu API."""
         try:
             # Fetch the latest available statement, including past billing months.
-            bill_data: Dict[str, Any] = await self.api_client.async_get_water_bill_data(
+            bill_data: dict[str, Any] = await self.api_client.async_get_water_bill_data(
                 self.customer_number, self.customer_name
             )
 
@@ -123,21 +123,21 @@ class ArisuDevice:
             return 0
         return self.data["bill_data"].get("total_amount", 0)
 
-    def get_current_usage(self) -> Optional[int]:
+    def get_current_usage(self) -> int | None:
         """Get current water usage."""
         if not self.data.get("bill_data"):
             return None
         usage_info = self.data["bill_data"].get("usage_info", {})
         return usage_info.get("current_usage")
 
-    def get_customer_address(self) -> Optional[str]:
+    def get_customer_address(self) -> str | None:
         """Get customer address."""
         if not self.data.get("bill_data"):
             return None
         customer_info = self.data["bill_data"].get("customer_info", {})
         return customer_info.get("address")
 
-    def get_payment_method(self) -> Optional[str]:
+    def get_payment_method(self) -> str | None:
         """Get payment method."""
         if not self.data.get("bill_data"):
             return None
@@ -151,7 +151,7 @@ class ArisuDevice:
         arrears_info = self.data["bill_data"].get("arrears_info", {})
         return arrears_info.get("overdue_amount", 0)
 
-    def get_billing_month(self) -> Optional[str]:
+    def get_billing_month(self) -> str | None:
         """Get current billing month."""
         if not self.data.get("bill_data"):
             return None

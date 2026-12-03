@@ -69,7 +69,9 @@ class KepcoDevice:
             recent_usage = await self.api_client.async_get_recent_usage()
             usage_info = await self.api_client.async_get_usage_info()
             if self.last_power_planner is not None:
-                recent_usage = self._select_recent_usage(recent_usage, self.last_power_planner)
+                recent_usage = self._select_recent_usage(
+                    recent_usage, self.last_power_planner
+                )
             existing_pp = self.data.get("power_planner")
             self.data = {
                 "recent_usage": recent_usage,
@@ -84,20 +86,14 @@ class KepcoDevice:
             self._legacy_available = False
             await self._try_online_power_planner()
             if self.is_power_planner_stale():
-                LOGGER.error(
-                    f"Authentication error updating KEPCO data: {err}"
-                )
+                LOGGER.error(f"Authentication error updating KEPCO data: {err}")
                 raise UpdateFailed(f"Authentication error: {err}") from err
-            LOGGER.warning(
-                f"KEPCO auth error; using cached powerPlanner data: {err}"
-            )
+            LOGGER.warning(f"KEPCO auth error; using cached powerPlanner data: {err}")
         except KepcoApiError as err:
             self._legacy_available = False
             await self._try_online_power_planner()
             if self.is_power_planner_stale():
-                LOGGER.warning(
-                    f"KEPCO API error updating data: {err}"
-                )
+                LOGGER.warning(f"KEPCO API error updating data: {err}")
                 raise UpdateFailed(f"KEPCO API error: {err}") from err
             LOGGER.warning(f"KEPCO API error; using cached powerPlanner data: {err}")
         except Exception as err:
@@ -108,9 +104,7 @@ class KepcoDevice:
             if self.is_power_planner_stale():
                 LOGGER.error("Error updating KEPCO data (%s)", type(err).__name__)
                 raise UpdateFailed("Error communicating with KEPCO API") from None
-            LOGGER.warning(
-                "KEPCO communication error; using cached powerPlanner data"
-            )
+            LOGGER.warning("KEPCO communication error; using cached powerPlanner data")
 
     async def async_refresh_online(self) -> bool:
         """Refresh from online.kepco.co.kr only; True when fresh data is held."""
@@ -127,7 +121,10 @@ class KepcoDevice:
             LOGGER.debug("KEPCO online fallback skipped: credentials were rejected")
             return
         try:
-            if not self.online_client.logged_in and not await self.online_client.async_login():
+            if (
+                not self.online_client.logged_in
+                and not await self.online_client.async_login()
+            ):
                 LOGGER.warning("KEPCO online login failed; no fallback")
                 return
             payload = await self.online_client.async_get_power_planner()
@@ -187,10 +184,11 @@ class KepcoDevice:
         now: datetime | None = None,
     ) -> PowerPlannerReading:
         """Ingest a dma_powerPlanner payload from online.kepco.co.kr."""
-        reading = parse_power_planner_payload(
-            payload, observed_at=observed_at, now=now
-        )
-        if self.last_power_planner and reading.observed_at < self.last_power_planner.observed_at:
+        reading = parse_power_planner_payload(payload, observed_at=observed_at, now=now)
+        if (
+            self.last_power_planner
+            and reading.observed_at < self.last_power_planner.observed_at
+        ):
             return self.last_power_planner
         merged = reading.to_kepco_data()
         if self._legacy_available:

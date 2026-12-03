@@ -1,16 +1,21 @@
 """School data coordinator - supports multiple grade+class combos."""
+
 from __future__ import annotations
+
 import logging
-from datetime import timedelta, datetime, date
+from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
-from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+
 from ..const import DOMAIN
 from .api import NeisApiClient
 from .parser import parse_lunch_menu, parse_school_calendar, parse_timetable
 
 _LOGGER = logging.getLogger(__name__)
 KST = ZoneInfo("Asia/Seoul")
+
 
 def _school_year_mondays(ref=None):
     ref = ref or datetime.now(KST).date()
@@ -29,7 +34,9 @@ def _school_year_mondays(ref=None):
 class SchoolCoordinator(DataUpdateCoordinator):
     def __init__(self, hass, entry):
         self.entry = entry
-        self.client = NeisApiClient(async_get_clientsession(hass), entry.data["api_key"])
+        self.client = NeisApiClient(
+            async_get_clientsession(hass), entry.data["api_key"]
+        )
         self.rc = entry.data["region_code"]
         self.sc = entry.data["school_code"]
         self.level = entry.data["school_level"]
@@ -40,9 +47,13 @@ class SchoolCoordinator(DataUpdateCoordinator):
             cls_list = entry.data.get("classes", [str(entry.data.get("class", "1"))])
             self.grade_classes = [f"{g}-{c}" for c in cls_list]
         # All unique grades for calendar
-        self.grades = list(set(gc.split("-")[0] for gc in self.grade_classes))
-        super().__init__(hass, _LOGGER, name=f"{DOMAIN}_school_{entry.entry_id}",
-                         update_interval=timedelta(hours=6))
+        self.grades = list({gc.split("-")[0] for gc in self.grade_classes})
+        super().__init__(
+            hass,
+            _LOGGER,
+            name=f"{DOMAIN}_school_{entry.entry_id}",
+            update_interval=timedelta(hours=6),
+        )
 
     async def _async_update_data(self):
         try:
@@ -56,12 +67,18 @@ class SchoolCoordinator(DataUpdateCoordinator):
             cur = sy_start
             while cur <= sy_end:
                 try:
-                    cal.extend(await self.client.get_schedule_month(
-                        self.rc, self.sc, cur.year, cur.month))
+                    cal.extend(
+                        await self.client.get_schedule_month(
+                            self.rc, self.sc, cur.year, cur.month
+                        )
+                    )
                 except Exception:
                     pass
-                cur = date(cur.year + (1 if cur.month == 12 else 0),
-                           1 if cur.month == 12 else cur.month + 1, 1)
+                cur = date(
+                    cur.year + (1 if cur.month == 12 else 0),
+                    1 if cur.month == 12 else cur.month + 1,
+                    1,
+                )
 
             # Timetable per grade-class combo
             timetables = {}
@@ -70,9 +87,17 @@ class SchoolCoordinator(DataUpdateCoordinator):
                 tt = []
                 for mon in mondays:
                     try:
-                        tt.extend(await self.client.get_timetable(
-                            self.rc, self.sc, self.level, int(g), cl,
-                            mon, mon + timedelta(days=6)))
+                        tt.extend(
+                            await self.client.get_timetable(
+                                self.rc,
+                                self.sc,
+                                self.level,
+                                int(g),
+                                cl,
+                                mon,
+                                mon + timedelta(days=6),
+                            )
+                        )
                     except Exception:
                         pass
                 timetables[gc] = parse_timetable(tt)

@@ -2,15 +2,16 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
 import inspect
-from types import MappingProxyType, SimpleNamespace
 from collections.abc import Mapping
+from datetime import timedelta
+from types import MappingProxyType, SimpleNamespace
 from typing import Any
 
-from homeassistant.config_entries import ConfigEntry, ConfigSubentry, ConfigEntryState
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState, ConfigSubentry
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 

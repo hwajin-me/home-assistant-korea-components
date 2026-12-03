@@ -1,4 +1,5 @@
 """Weather warning (기상특보) LLM tool."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -17,7 +18,7 @@ from ..weather import (
 from .base_tool import BaseKRTool
 from .render import svg_card, svg_table
 
-_WARN_ACCENT_ACTIVE = "#dc2626"   # red
+_WARN_ACCENT_ACTIVE = "#dc2626"  # red
 _WARN_ACCENT_INACTIVE = "#64748b"  # slate
 
 
@@ -50,16 +51,18 @@ class GetWeatherWarningsTool(BaseKRTool):
                 if not etype or etype == EVENT_TYPE_NONE:
                     continue
                 key, ko_name, _ = WARNING_TYPES.get(wt, ("", "", ""))
-                active.append({
-                    "area_code": ac,
-                    "area_name": AREA_CODES.get(ac, ac),
-                    "warning_type": key,
-                    "warning_name_ko": ko_name,
-                    "event_type": etype,
-                    "event_type_ko": EVENT_TYPE_KO.get(etype, etype),
-                    "start_time": payload.get("start_time"),
-                    "end_time": payload.get("end_time"),
-                })
+                active.append(
+                    {
+                        "area_code": ac,
+                        "area_name": AREA_CODES.get(ac, ac),
+                        "warning_type": key,
+                        "warning_name_ko": ko_name,
+                        "event_type": etype,
+                        "event_type_ko": EVENT_TYPE_KO.get(etype, etype),
+                        "start_time": payload.get("start_time"),
+                        "end_time": payload.get("end_time"),
+                    }
+                )
 
         if not active:
             featured = svg_card(

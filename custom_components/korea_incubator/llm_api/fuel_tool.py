@@ -1,4 +1,5 @@
 """Fuel (Opinet) price LLM tool."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -67,17 +68,24 @@ class GetFuelPricesTool(BaseKRTool):
             sido = cfg["sido_code"]
             fuel = cfg["fuel_code"]
             stations = coord.data.get(f"low_{sido}_{fuel}") or []
-            low_by_combo.append({
-                "sido_code": sido,
-                "sido_name": SIDO_CODES.get(sido, sido),
-                "fuel_code": fuel,
-                "fuel_name": FUEL_TYPES.get(fuel, fuel),
-                "stations": stations[:5],
-            })
+            low_by_combo.append(
+                {
+                    "sido_code": sido,
+                    "sido_name": SIDO_CODES.get(sido, sido),
+                    "fuel_code": fuel,
+                    "fuel_name": FUEL_TYPES.get(fuel, fuel),
+                    "stations": stations[:5],
+                }
+            )
 
         # Build a table with the national average + cheapest per combo
         rows = [
-            [a["fuel_name"], _fmt_price(a["price"]), _fmt_diff(a["change_vs_yesterday"]), "전국 평균"]
+            [
+                a["fuel_name"],
+                _fmt_price(a["price"]),
+                _fmt_diff(a["change_vs_yesterday"]),
+                "전국 평균",
+            ]
             for a in national_avg
         ]
         for combo in low_by_combo:
@@ -85,12 +93,14 @@ class GetFuelPricesTool(BaseKRTool):
             if not stations:
                 continue
             cheapest = stations[0]
-            rows.append([
-                combo["fuel_name"],
-                _fmt_price(cheapest.get("price")),
-                "",
-                f"{combo['sido_name']} · {cheapest.get('station_name', '')}",
-            ])
+            rows.append(
+                [
+                    combo["fuel_name"],
+                    _fmt_price(cheapest.get("price")),
+                    "",
+                    f"{combo['sido_name']} · {cheapest.get('station_name', '')}",
+                ]
+            )
         featured = svg_table(
             "유가 정보",
             ["연료", "가격(원/L)", "전일대비", "지역/주유소"],

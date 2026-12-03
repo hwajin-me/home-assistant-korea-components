@@ -1,13 +1,13 @@
 from __future__ import annotations
 
-from .entity_reconfigure import reconcile_entities
 import datetime
-from typing import Dict, Any, Optional, Union, Mapping
+from collections.abc import Mapping
+from typing import Any
 
 import pytz
 from homeassistant.components.binary_sensor import (
-    BinarySensorEntity,
     BinarySensorDeviceClass,
+    BinarySensorEntity,
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -20,6 +20,7 @@ from homeassistant.helpers.update_coordinator import (
 
 from .arisu.device import ArisuDevice
 from .const import DOMAIN
+from .entity_reconfigure import reconcile_entities
 from .gasapp.device import GasAppDevice
 from .goodsflow.device import GoodsFlowDevice
 from .kakaomap.device import KakaoMapDevice
@@ -28,16 +29,14 @@ from .safety_alert.device import SafetyAlertDevice
 from .utils import parse_date_value
 
 # Device type union for type hints
-DeviceType = Union[
-    KepcoDevice,
-    GasAppDevice,
-    SafetyAlertDevice,
-    GoodsFlowDevice,
-    ArisuDevice,
-    KakaoMapDevice,
-]
-
-
+DeviceType = (
+    KepcoDevice
+    | GasAppDevice
+    | SafetyAlertDevice
+    | GoodsFlowDevice
+    | ArisuDevice
+    | KakaoMapDevice
+)
 
 
 @reconcile_entities("binary_sensor")
@@ -47,14 +46,16 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up Korea binary sensors from a config entry."""
-    data: Dict[str, Any] = hass.data[DOMAIN][entry.entry_id]
+    data: dict[str, Any] = hass.data[DOMAIN][entry.entry_id]
     service: str = entry.data.get("service")
     if entry.data.get("medical_group"):
         from .animal_medical.group import setup_platform
+
         setup_platform(hass, entry, async_add_entities, "binary_sensor")
         return
     if service == "safety_alert" and entry.data.get("grouped"):
         from .safety_alert.group import setup_platform
+
         await setup_platform(hass, entry, async_add_entities, async_setup_entry)
         return
 
@@ -62,9 +63,12 @@ async def async_setup_entry(
         from .animal_medical.binary_sensor import MedicalBinarySensor
         from .animal_medical.sensor import AnimalMedicalSensor
         from .pharmacy.sensor import PharmacySensor
+
         cls = PharmacySensor if service == "pharmacy" else AnimalMedicalSensor
         primary = cls(data["coordinator"], dict(entry.data))
-        async_add_entities([MedicalBinarySensor(primary, kind) for kind in ("open", "error")])
+        async_add_entities(
+            [MedicalBinarySensor(primary, kind) for kind in ("open", "error")]
+        )
         return
 
     entities = []
@@ -83,13 +87,19 @@ async def async_setup_entry(
         )
     elif service == "weather_warning":
         from .weather.sensor import WeatherWarningBinarySensor
+
         store = hass.data[DOMAIN][entry.entry_id]
-        async_add_entities([WeatherWarningBinarySensor(store["coordinator"], ac)
-                            for ac in store["area_codes"]])
+        async_add_entities(
+            [
+                WeatherWarningBinarySensor(store["coordinator"], ac)
+                for ac in store["area_codes"]
+            ]
+        )
         return
 
     elif service == "airkorea":
         from .airkorea.sensor import AirAlertBinarySensor
+
         store = hass.data[DOMAIN][entry.entry_id]
         c = store["coordinator"]
         for st in store.get("stations", []):
@@ -112,16 +122,16 @@ class SafetyAlertSensor(CoordinatorEntity, BinarySensorEntity):
         device: SafetyAlertDevice,
         name: str,
         id: str,
-        device_class: Optional[BinarySensorDeviceClass] = None,
-        icon: Optional[str] = None,
+        device_class: BinarySensorDeviceClass | None = None,
+        icon: str | None = None,
     ) -> None:
         """Initialize the safety alert sensor."""
         super().__init__(coordinator)
         self._device: SafetyAlertDevice = device
         self._attr_name: str = name
-        self._attr_device_class: Optional[BinarySensorDeviceClass] = device_class
+        self._attr_device_class: BinarySensorDeviceClass | None = device_class
         self._attr_is_on: bool = False
-        self._attr_icon: Optional[str] = icon
+        self._attr_icon: str | None = icon
         self._attr_unique_id: str = f"korea_{device.unique_id}_{id}"
 
     @property
@@ -155,8 +165,9 @@ class SafetyAlertSensor(CoordinatorEntity, BinarySensorEntity):
             for a in raw_alerts
         ]
         alerts.sort(
-            key=lambda x: x["registration_date"] or datetime.datetime.min.replace(
-                tzinfo=pytz.timezone("Asia/Seoul")
+            key=lambda x: (
+                x["registration_date"]
+                or datetime.datetime.min.replace(tzinfo=pytz.timezone("Asia/Seoul"))
             ),
             reverse=True,
         )
@@ -185,5 +196,7 @@ class SafetyAlertSensor(CoordinatorEntity, BinarySensorEntity):
             return False
 
         # 현재 시간으로부터 10분 이내 발송된 알림이면 ON
-        threshold = datetime.datetime.now(tz=pytz.timezone("Asia/Seoul")) - datetime.timedelta(minutes=10)
+        threshold = datetime.datetime.now(
+            tz=pytz.timezone("Asia/Seoul")
+        ) - datetime.timedelta(minutes=10)
         return regist_dt >= threshold

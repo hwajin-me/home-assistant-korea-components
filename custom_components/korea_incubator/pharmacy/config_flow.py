@@ -9,9 +9,9 @@ from homeassistant.helpers.selector import SelectSelector, SelectSelectorConfig
 
 from ..animal_medical import CONF_INTERVAL, DEFAULT_INTERVAL, MAX_INTERVAL
 from ..animal_medical.api import AnimalMedicalApiError, AnimalMedicalAuthError
+from ..public_data import configured_data_go_kr_api_key
 from . import PAGE_SIZE
 from .api import fetch_detail, fetch_page
-from ..public_data import configured_data_go_kr_api_key
 
 _LOGGER = logging.getLogger(__name__)
 

@@ -1,4 +1,5 @@
 """AirKorea air quality LLM tool."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -74,20 +75,22 @@ class GetAirQualityTool(BaseKRTool):
         for name, data in station_iter:
             if not data:
                 continue
-            stations_out.append({
-                "station": name,
-                "datetime": data.get("dataTime"),
-                "pm10": data.get("pm10Value"),
-                "pm10_grade": data.get("pm10Grade1h") or data.get("pm10Grade"),
-                "pm25": data.get("pm25Value"),
-                "pm25_grade": data.get("pm25Grade1h") or data.get("pm25Grade"),
-                "o3": data.get("o3Value"),
-                "no2": data.get("no2Value"),
-                "co": data.get("coValue"),
-                "so2": data.get("so2Value"),
-                "khai_value": data.get("khaiValue"),
-                "khai_grade": data.get("khaiGrade"),
-            })
+            stations_out.append(
+                {
+                    "station": name,
+                    "datetime": data.get("dataTime"),
+                    "pm10": data.get("pm10Value"),
+                    "pm10_grade": data.get("pm10Grade1h") or data.get("pm10Grade"),
+                    "pm25": data.get("pm25Value"),
+                    "pm25_grade": data.get("pm25Grade1h") or data.get("pm25Grade"),
+                    "o3": data.get("o3Value"),
+                    "no2": data.get("no2Value"),
+                    "co": data.get("coValue"),
+                    "so2": data.get("so2Value"),
+                    "khai_value": data.get("khaiValue"),
+                    "khai_grade": data.get("khaiGrade"),
+                }
+            )
 
         forecast = coord.data.get("forecast") or []
         forecast_out = [
@@ -119,7 +122,11 @@ class GetAirQualityTool(BaseKRTool):
         ]
         # Worst grade among stations sets accent
         worst_grade = max(
-            (int(s.get("pm25_grade") or 0) for s in stations_out if s.get("pm25_grade")),
+            (
+                int(s.get("pm25_grade") or 0)
+                for s in stations_out
+                if s.get("pm25_grade")
+            ),
             default=0,
         )
         accent = {1: "#22c55e", 2: "#facc15", 3: "#fb923c", 4: "#ef4444"}.get(

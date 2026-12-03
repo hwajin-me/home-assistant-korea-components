@@ -21,6 +21,7 @@ SERVICE_INGEST_POWER_PLANNER = "ingest_kepco_power_planner"
 CONF_WEBHOOK_ID = "webhook_id"
 _ENTRIES_KEY = f"{DOMAIN}_kepco_entries"
 
+
 def _resolve_entry_id(hass: HomeAssistant, requested: str | None) -> str:
     entries: set[str] = hass.data.get(_ENTRIES_KEY, set())
     if requested is not None:
@@ -135,9 +136,7 @@ def async_register_kepco_webhook(hass: HomeAssistant, entry: ConfigEntry) -> str
                 {"ok": False, "error": "Empty or invalid JSON payload"}, status=400
             )
 
-        observed_at = (
-            payload.get("observed_at") if isinstance(payload, dict) else None
-        )
+        observed_at = payload.get("observed_at") if isinstance(payload, dict) else None
         device = store["device"]
         coordinator = store["coordinator"]
 
@@ -169,9 +168,7 @@ def async_register_kepco_webhook(hass: HomeAssistant, entry: ConfigEntry) -> str
     return webhook_id
 
 
-def async_unregister_kepco_webhook(
-    hass: HomeAssistant, webhook_id: str | None
-) -> None:
+def async_unregister_kepco_webhook(hass: HomeAssistant, webhook_id: str | None) -> None:
     """Unregister a previously registered KEPCO webhook."""
     if webhook_id:
         webhook.async_unregister(hass, webhook_id)

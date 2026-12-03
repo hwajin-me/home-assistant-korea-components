@@ -1,54 +1,25 @@
 from __future__ import annotations
 
-from typing import Any, Dict, Optional
+from typing import Any
 
 import aiohttp
 import curl_cffi
 import voluptuous as vol
 from homeassistant import config_entries
-from homeassistant.const import CONF_USERNAME, CONF_PASSWORD
+from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import callback
-from homeassistant.data_entry_flow import FlowResult, AbortFlow
-
-from .arisu.api import ArisuApiClient
-from .animal_medical.config_flow import AnimalMedicalFlow
-from .arisu.exceptions import ArisuAuthError, ArisuConnectionError, ArisuDataError
+from homeassistant.data_entry_flow import AbortFlow, FlowResult
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
 )
-from .const import (
-    CONF_ENTRY_TYPE,
-    DOMAIN,
-    ENTRY_AIRKOREA,
-    ENTRY_CJ_ONE_DELIVERY,
-    ENTRY_ANIMAL_MEDICAL,
-    ENTRY_DH_LOTTERY,
-    ENTRY_DISASTER,
-    ENTRY_EARTHQUAKE,
-    ENTRY_FUEL,
-    ENTRY_GOODSFLOW,
-    ENTRY_KEPCO,
-    ENTRY_KAKAOMAP,
-    ENTRY_KMA_WEATHER,
-    ENTRY_PHARMACY,
-    ENTRY_SAFETY_ALERT,
-    ENTRY_SCHOOL,
-    ENTRY_TRANSIT,
-    ENTRY_WEATHER,
-    LOGGER,
-)
 
-from .gasapp.api import GasAppApiClient
-from .gasapp.exceptions import GasAppAuthError, GasAppConnectionError, GasAppDataError
-from .goodsflow.api import GoodsFlowApiClient
-from .goodsflow.exceptions import (
-    GoodsFlowAuthError,
-    GoodsFlowConnectionError,
-    GoodsFlowDataError,
-)
+from .animal_medical.config_flow import AnimalMedicalFlow
+from .animal_medical.group_flow import MedicalGroupFlow
+from .arisu.api import ArisuApiClient
+from .arisu.exceptions import ArisuAuthError, ArisuConnectionError, ArisuDataError
 from .cj_one_delivery.api import AuthSession, CJOneDeliveryClient
 from .cj_one_delivery.const import (
     CONF_AUTH_CODE,
@@ -59,19 +30,46 @@ from .cj_one_delivery.const import (
     MIN_SCAN_INTERVAL_MINUTES,
 )
 from .cj_one_delivery.exceptions import CannotConnect, InvalidAuth
+from .const import (
+    CONF_ENTRY_TYPE,
+    DOMAIN,
+    ENTRY_AIRKOREA,
+    ENTRY_ANIMAL_MEDICAL,
+    ENTRY_CJ_ONE_DELIVERY,
+    ENTRY_DH_LOTTERY,
+    ENTRY_DISASTER,
+    ENTRY_EARTHQUAKE,
+    ENTRY_FUEL,
+    ENTRY_GOODSFLOW,
+    ENTRY_KAKAOMAP,
+    ENTRY_KEPCO,
+    ENTRY_KMA_WEATHER,
+    ENTRY_PHARMACY,
+    ENTRY_SAFETY_ALERT,
+    ENTRY_SCHOOL,
+    ENTRY_TRANSIT,
+    ENTRY_WEATHER,
+    LOGGER,
+)
+from .gasapp.api import GasAppApiClient
+from .gasapp.exceptions import GasAppAuthError, GasAppConnectionError, GasAppDataError
+from .goodsflow.api import GoodsFlowApiClient
+from .goodsflow.exceptions import (
+    GoodsFlowAuthError,
+    GoodsFlowConnectionError,
+    GoodsFlowDataError,
+)
 from .kakaomap.api import KakaoMapApiClient
 from .kakaomap.coordinates import convert_coordinates, validate_coordinates
 from .kakaomap.exceptions import KakaoMapConnectionError
 from .kepco.api import KepcoApiClient
 from .kepco.exceptions import KepcoAuthError
-from .safety_alert.api import SafetyAlertApiClient
-from .safety_alert.exceptions import SafetyAlertConnectionError
-from .safety_alert.region_api import SafetyAlertRegionApiClient
-
 from .pharmacy.config_flow import PharmacyFlow
 from .public_data import configured_data_go_kr_api_key
 from .reconfigure import ServiceReconfigureFlow
-from .animal_medical.group_flow import MedicalGroupFlow
+from .safety_alert.api import SafetyAlertApiClient
+from .safety_alert.exceptions import SafetyAlertConnectionError
+from .safety_alert.region_api import SafetyAlertRegionApiClient
 
 
 async def _kepco_online_rejects(session: Any, username: str, password: str) -> bool:
@@ -85,7 +83,7 @@ async def _kepco_online_rejects(session: Any, username: str, password: str) -> b
     online = KepcoOnlineClient(session, username, password)
     try:
         await online.async_login()
-    except Exception:  # noqa: BLE001 - verification is best-effort
+    except Exception:
         LOGGER.debug("KEPCO online credential check unavailable", exc_info=True)
         return False
     return online.login_rejected
@@ -127,7 +125,7 @@ class KoreaConfigFlow(
             return current_key
         return configured_data_go_kr_api_key(getattr(self, "hass", None))
 
-    async def async_step_user(self, user_input: Optional[Dict[str, Any]] = None):
+    async def async_step_user(self, user_input: dict[str, Any] | None = None):
         """Handle the initial step."""
         self._remember_service_input("user", user_input)
         return self.async_show_menu(
@@ -154,10 +152,10 @@ class KoreaConfigFlow(
             ],
         )
 
-    async def async_step_dh_lottery(self, user_input: Optional[Dict[str, Any]] = None):
+    async def async_step_dh_lottery(self, user_input: dict[str, Any] | None = None):
         """Configure a Donghaeng Lottery account."""
         self._remember_service_input("dh_lottery", user_input)
-        errors: Dict[str, str] = {}
+        errors: dict[str, str] = {}
         if user_input is not None:
             from .lottery import LotteryClient, LotteryError
 
@@ -188,12 +186,12 @@ class KoreaConfigFlow(
         )
 
     async def async_step_cj_one_delivery(
-        self, user_input: Optional[Dict[str, Any]] = None
+        self, user_input: dict[str, Any] | None = None
     ):
         """Send the CJ O-NE SMS verification code."""
         self._remember_service_input("cj_one_delivery", user_input)
-        errors: Dict[str, str] = {}
-        error_info: Dict[str, str] = {}
+        errors: dict[str, str] = {}
+        error_info: dict[str, str] = {}
         if user_input is not None:
             self._cj_phone_number = user_input[CONF_PHONE_NUMBER]
             phone_number = "".join(
@@ -227,12 +225,12 @@ class KoreaConfigFlow(
         )
 
     async def async_step_cj_one_delivery_code(
-        self, user_input: Optional[Dict[str, Any]] = None
+        self, user_input: dict[str, Any] | None = None
     ):
         """Verify the CJ O-NE SMS code."""
         self._remember_service_input("cj_one_delivery_code", user_input)
-        errors: Dict[str, str] = {}
-        error_info: Dict[str, str] = {}
+        errors: dict[str, str] = {}
+        error_info: dict[str, str] = {}
         if user_input is not None:
             client = CJOneDeliveryClient(
                 async_get_clientsession(self.hass), self._cj_phone_number
@@ -264,7 +262,7 @@ class KoreaConfigFlow(
         )
 
     async def async_step_cj_one_delivery_options(
-        self, user_input: Optional[Dict[str, Any]] = None
+        self, user_input: dict[str, Any] | None = None
     ):
         """Configure the polling interval."""
         self._remember_service_input("cj_one_delivery_options", user_input)
@@ -289,11 +287,11 @@ class KoreaConfigFlow(
             data_schema=_cj_one_delivery_options_schema(),
         )
 
-    async def async_step_kepco(self, user_input: Optional[Dict[str, Any]] = None):
+    async def async_step_kepco(self, user_input: dict[str, Any] | None = None):
         """Handle KEPCO configuration."""
         self._remember_service_input("kepco", user_input)
-        errors: Dict[str, str] = {}
-        error_info: Dict[str, str] = {}
+        errors: dict[str, str] = {}
+        error_info: dict[str, str] = {}
 
         if user_input is not None:
             async with curl_cffi.AsyncSession(impersonate="chrome120") as session:
@@ -307,6 +305,7 @@ class KoreaConfigFlow(
                     )
                     if logged_in or client.last_error_transient:
                         from homeassistant.components import webhook
+
                         from .kepco.services import CONF_WEBHOOK_ID
 
                         if not logged_in:
@@ -362,11 +361,11 @@ class KoreaConfigFlow(
             description_placeholders=error_info,
         )
 
-    async def async_step_gasapp(self, user_input: Optional[Dict[str, Any]] = None):
+    async def async_step_gasapp(self, user_input: dict[str, Any] | None = None):
         """Handle GasApp configuration."""
         self._remember_service_input("gasapp", user_input)
-        errors: Dict[str, str] = {}
-        error_info: Dict[str, str] = {}
+        errors: dict[str, str] = {}
+        error_info: dict[str, str] = {}
 
         if user_input is not None:
             async with aiohttp.ClientSession() as session:
@@ -432,11 +431,11 @@ class KoreaConfigFlow(
             description_placeholders=error_info,
         )
 
-    async def async_step_goodsflow(self, user_input: Optional[Dict[str, Any]] = None):
+    async def async_step_goodsflow(self, user_input: dict[str, Any] | None = None):
         """Handle GoodsFlow configuration."""
         self._remember_service_input("goodsflow", user_input)
-        errors: Dict[str, str] = {}
-        error_info: Dict[str, str] = {}
+        errors: dict[str, str] = {}
+        error_info: dict[str, str] = {}
 
         if user_input is not None:
             async with aiohttp.ClientSession() as session:
@@ -492,13 +491,11 @@ class KoreaConfigFlow(
             description_placeholders=error_info,
         )
 
-    async def async_step_safety_alert(
-        self, user_input: Optional[Dict[str, Any]] = None
-    ):
+    async def async_step_safety_alert(self, user_input: dict[str, Any] | None = None):
         """Handle Safety Alert configuration - start with sido selection."""
         self._remember_service_input("safety_alert", user_input)
-        errors: Dict[str, str] = {}
-        error_info: Dict[str, str] = {}
+        errors: dict[str, str] = {}
+        error_info: dict[str, str] = {}
 
         if user_input is not None:
             sido_code = user_input["sido_code"]
@@ -564,11 +561,11 @@ class KoreaConfigFlow(
         )
 
     async def async_step_safety_alert_sgg(
-        self, user_input: Optional[Dict[str, Any]] = None
+        self, user_input: dict[str, Any] | None = None
     ):
         """Handle Safety Alert sgg (시군구) selection."""
         self._remember_service_input("safety_alert_sgg", user_input)
-        errors: Dict[str, str] = {}
+        errors: dict[str, str] = {}
 
         if user_input is not None:
             sgg_code = user_input.get("sgg_code") or user_input.get("sgg_name", "")
@@ -623,11 +620,11 @@ class KoreaConfigFlow(
         )
 
     async def async_step_safety_alert_emd(
-        self, user_input: Optional[Dict[str, Any]] = None
+        self, user_input: dict[str, Any] | None = None
     ):
         """Handle Safety Alert emd (읍면동) selection."""
         self._remember_service_input("safety_alert_emd", user_input)
-        errors: Dict[str, str] = {}
+        errors: dict[str, str] = {}
 
         if user_input is not None:
             emd_code = user_input.get("emd_code") or user_input.get("emd_name", "")
@@ -822,11 +819,11 @@ class KoreaConfigFlow(
             },
         )
 
-    async def async_step_arisu(self, user_input: Optional[Dict[str, Any]] = None):
+    async def async_step_arisu(self, user_input: dict[str, Any] | None = None):
         """Handle Arisu configuration."""
         self._remember_service_input("arisu", user_input)
-        errors: Dict[str, str] = {}
-        error_info: Dict[str, str] = {}
+        errors: dict[str, str] = {}
+        error_info: dict[str, str] = {}
 
         if user_input is not None:
             async with aiohttp.ClientSession() as session:
@@ -890,11 +887,11 @@ class KoreaConfigFlow(
             description_placeholders=error_info,
         )
 
-    async def async_step_kakaomap(self, user_input: Optional[Dict[str, Any]] = None):
+    async def async_step_kakaomap(self, user_input: dict[str, Any] | None = None):
         """Handle KakaoMap configuration."""
         self._remember_service_input("kakaomap", user_input)
-        errors: Dict[str, str] = {}
-        error_info: Dict[str, str] = {}
+        errors: dict[str, str] = {}
+        error_info: dict[str, str] = {}
 
         if user_input is not None:
             async with aiohttp.ClientSession() as session:
@@ -1137,8 +1134,9 @@ class KoreaConfigFlow(
     async def async_step_transit_keep(self, user_input=None) -> FlowResult:
         """Keep selected existing stops before optionally adding new ones."""
         self._remember_service_input("transit_keep", user_input)
-        import homeassistant.helpers.config_validation as cv
         from copy import deepcopy
+
+        import homeassistant.helpers.config_validation as cv
 
         old = self._reconfigure_entry.data
         items = [
@@ -1211,7 +1209,7 @@ class KoreaConfigFlow(
         error_info: dict[str, str] = {}
         if user_input is not None:
             stop_id = user_input["kakao_stop_id"].strip()
-            from .transit.bus_api import fetch_stop_data, build_bus_labels
+            from .transit.bus_api import build_bus_labels, fetch_stop_data
 
             try:
                 session = async_get_clientsession(self.hass)
@@ -1274,7 +1272,7 @@ class KoreaConfigFlow(
     # ══════════ 유가정보 ══════════
     async def async_step_fuel(self, user_input=None) -> FlowResult:
         self._remember_service_input("fuel", user_input)
-        from .fuel import SIDO_CODES, FUEL_TYPES
+        from .fuel import FUEL_TYPES, SIDO_CODES
         from .fuel.api import validate_opinet
 
         errors: dict[str, str] = {}
@@ -1433,7 +1431,7 @@ class KoreaConfigFlow(
                 return result
             self._data["grade_classes"] = selected
             if selected:
-                g, cl = selected[0].split("-")
+                g, _cl = selected[0].split("-")
                 self._data.update(
                     {
                         "grade": int(g),
@@ -1607,7 +1605,7 @@ class KoreaConfigFlow(
             }
             self._air_sido = user_input["sido"]
             return await self.async_step_airkorea_select()
-        sido_opts = [{"value": k, "label": k} for k in STATIONS_BY_SIDO.keys()]
+        sido_opts = [{"value": k, "label": k} for k in STATIONS_BY_SIDO]
         return self._show_service_form(
             step_id="airkorea",
             data_schema=vol.Schema(
@@ -1628,6 +1626,7 @@ class KoreaConfigFlow(
     async def async_step_airkorea_select(self, user_input=None) -> FlowResult:
         self._remember_service_input("airkorea_select", user_input)
         import homeassistant.helpers.config_validation as cv
+
         from .airkorea import STATIONS_BY_SIDO
 
         if user_input is not None:
@@ -1677,7 +1676,7 @@ class KoreaConfigFlow(
                 user_input["sido"],
             )
             return await self.async_step_kma_weather_sgg()
-        sido_opts = [{"value": k, "label": k} for k in SIDO_LIST.keys()]
+        sido_opts = [{"value": k, "label": k} for k in SIDO_LIST]
         return self._show_service_form(
             step_id="kma_weather",
             data_schema=vol.Schema(
@@ -1697,8 +1696,9 @@ class KoreaConfigFlow(
     async def async_step_kma_weather_sgg(self, user_input=None) -> FlowResult:
         self._remember_service_input("kma_weather_sgg", user_input)
         import homeassistant.helpers.config_validation as cv
-        from .kma_weather import SIDO_LIST, AIR_SIDO
-        from .airkorea import STATIONS_BY_SIDO, SIDO_AREA_CODE
+
+        from .airkorea import SIDO_AREA_CODE, STATIONS_BY_SIDO
+        from .kma_weather import AIR_SIDO, SIDO_LIST
 
         air_sido = AIR_SIDO.get(self._kma_sido, self._kma_sido)
         sgg_map = SIDO_LIST.get(self._kma_sido, {})
@@ -1729,9 +1729,7 @@ class KoreaConfigFlow(
             step_id="kma_weather_sgg",
             data_schema=vol.Schema(
                 {
-                    vol.Required("regions"): cv.multi_select(
-                        {k: k for k in sgg_map.keys()}
-                    ),
+                    vol.Required("regions"): cv.multi_select({k: k for k in sgg_map}),
                     vol.Optional("air_station", default=""): vol.In(air_opts),
                 }
             ),
@@ -1799,7 +1797,7 @@ class KoreaOptionsFlow(config_entries.OptionsFlow):
         """Initialize options flow."""
         self._config_entry = config_entry
 
-    async def async_step_init(self, user_input: Optional[Dict[str, Any]] = None):
+    async def async_step_init(self, user_input: dict[str, Any] | None = None):
         """Validate and save supported options; connection settings use reconfigure."""
         if self._config_entry.data.get("medical_group"):
             return await self.async_step_medical_facility_options(user_input)
@@ -1933,16 +1931,21 @@ class KoreaOptionsFlow(config_entries.OptionsFlow):
         )
 
     async def async_step_medical_facility_options(self, user_input=None):
-        from .animal_medical.group_flow import facility_form
         from .animal_medical.group import FacilityEntry
+        from .animal_medical.group_flow import facility_form
+
         parent = self._config_entry
-        if user_input is None or user_input["facility"] not in parent.data["facilities"]:
+        if (
+            user_input is None
+            or user_input["facility"] not in parent.data["facilities"]
+        ):
             return facility_form(self, parent, "medical_facility_options")
         self._config_entry = FacilityEntry(parent, user_input["facility"])
         return await self.async_step_animal_medical_options()
 
     def async_create_entry(self, *, title, data, **kwargs):
         from .animal_medical.group import FacilityEntry, save_facility
+
         if isinstance(self._config_entry, FacilityEntry):
             save_facility(self.hass, self._config_entry, options=data)
             data = dict(self._config_entry.parent.options)
@@ -1952,10 +1955,10 @@ class KoreaOptionsFlow(config_entries.OptionsFlow):
         """Handle submissions from the KakaoMap options form."""
         return await self.async_step_init(user_input)
 
-
     async def async_step_kepco_options(self, user_input=None):
         """Display and optionally regenerate the KEPCO powerPlanner webhook URL."""
         from homeassistant.components import webhook
+
         from .kepco.services import (
             CONF_WEBHOOK_ID,
             ensure_kepco_webhook_id,
@@ -1985,6 +1988,7 @@ class KoreaOptionsFlow(config_entries.OptionsFlow):
             ),
             description_placeholders={"webhook_url": webhook_url},
         )
+
     async def async_step_animal_medical_options(self, user_input=None):
         """Saving settings always fetches fresh institution data."""
         from .animal_medical import CONF_INTERVAL, DEFAULT_INTERVAL
@@ -2050,7 +2054,7 @@ class KoreaOptionsFlow(config_entries.OptionsFlow):
 
 
 def _cj_one_delivery_options_schema(
-    options: Optional[Dict[str, Any]] = None,
+    options: dict[str, Any] | None = None,
 ) -> vol.Schema:
     """Return the CJ O-NE options schema."""
     options = options or {}

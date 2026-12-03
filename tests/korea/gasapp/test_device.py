@@ -1,9 +1,11 @@
 """Test GasApp device with both mock and real scenarios."""
 
-import pytest
-import aiohttp
-from unittest.mock import AsyncMock, MagicMock
 from datetime import datetime
+from unittest.mock import AsyncMock
+
+import aiohttp
+import pytest
+from homeassistant.helpers.update_coordinator import UpdateFailed
 
 from custom_components.korea_incubator.gasapp.device import GasAppDevice
 from custom_components.korea_incubator.gasapp.exceptions import (
@@ -11,7 +13,6 @@ from custom_components.korea_incubator.gasapp.exceptions import (
     GasAppConnectionError,
     GasAppDataError,
 )
-from homeassistant.helpers.update_coordinator import UpdateFailed
 
 
 class TestGasAppDeviceMock:

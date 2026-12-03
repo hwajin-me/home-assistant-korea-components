@@ -6,9 +6,9 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import aiohttp
 import pytest
-from yarl import URL
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers.update_coordinator import UpdateFailed
+from yarl import URL
 
 from custom_components.korea_incubator import async_setup_entry
 from custom_components.korea_incubator.const import DOMAIN
@@ -185,10 +185,10 @@ async def test_login_is_not_successful_until_authenticated_read_succeeds(
         patch.object(client.session, "get", side_effect=[key_context, balance_context]),
         patch.object(client.session, "post", return_value=login_context),
         patch("custom_components.korea_incubator.lottery._RSAKey"),
+        pytest.raises(error),
     ):
-        with pytest.raises(error):
-            # Bound this call to catch accidental recursive re-login/deadlock.
-            await asyncio.wait_for(client.login(), timeout=1)
+        # Bound this call to catch accidental recursive re-login/deadlock.
+        await asyncio.wait_for(client.login(), timeout=1)
     assert not client.logged_in
     assert client._login_generation == 0
 
@@ -277,9 +277,9 @@ async def test_failed_reminder_does_not_finalize_login(client, data, error):
     with (
         patch.object(client.session, "post", return_value=context),
         patch.object(client.session, "get") as get,
+        pytest.raises(error),
     ):
-        with pytest.raises(error):
-            await client._defer_password_change()
+        await client._defer_password_change()
     get.assert_not_called()
 
 
@@ -435,11 +435,14 @@ async def test_setup_preserves_cancellation_and_unexpected_errors(mock_hass, fai
         }
     )
     client = MagicMock(login=AsyncMock(side_effect=failure), close=AsyncMock())
-    with patch(
-        "custom_components.korea_incubator.lottery.LotteryClient", return_value=client
+    with (
+        patch(
+            "custom_components.korea_incubator.lottery.LotteryClient",
+            return_value=client,
+        ),
+        pytest.raises(type(failure)) as caught,
     ):
-        with pytest.raises(type(failure)) as caught:
-            await async_setup_entry(mock_hass, entry)
+        await async_setup_entry(mock_hass, entry)
     assert caught.value is failure
     client.close.assert_awaited_once()
 

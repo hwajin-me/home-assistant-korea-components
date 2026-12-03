@@ -1,14 +1,14 @@
 """Test GoodsFlow API client with both mock and real API calls."""
 
-import pytest
-import aiohttp
 from unittest.mock import AsyncMock, MagicMock
+
+import aiohttp
+import pytest
 
 from custom_components.korea_incubator.goodsflow.api import GoodsFlowApiClient
 from custom_components.korea_incubator.goodsflow.exceptions import (
     GoodsFlowAuthError,
     GoodsFlowConnectionError,
-    GoodsFlowDataError,
 )
 
 
@@ -75,7 +75,7 @@ class TestGoodsFlowApiMock:
         mock_response.json.return_value = goodsflow_mock_response
         mock_session.request.return_value.__aenter__.return_value = mock_response
 
-        result = await api_client.async_get_tracking_list(
+        await api_client.async_get_tracking_list(
             limit=20, start=10, type_filter="DELIVERY"
         )
 

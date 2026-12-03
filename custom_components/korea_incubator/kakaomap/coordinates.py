@@ -1,7 +1,6 @@
 """Coordinate system conversion utilities for KakaoMap integration."""
 
 import math
-from typing import Dict, Tuple
 
 
 class CoordinateConverter:
@@ -41,7 +40,7 @@ class CoordinateConverter:
     @classmethod
     def wgs84_to_wcongnamul(
         cls, longitude: float, latitude: float
-    ) -> Tuple[float, float]:
+    ) -> tuple[float, float]:
         """
         WGS84 좌표를 WCONGNAMUL (중부원점TM) 좌표로 변환
 
@@ -61,7 +60,7 @@ class CoordinateConverter:
         return tm_coords
 
     @classmethod
-    def wcongnamul_to_wgs84(cls, x: float, y: float) -> Tuple[float, float]:
+    def wcongnamul_to_wgs84(cls, x: float, y: float) -> tuple[float, float]:
         """
         WCONGNAMUL (중부원점TM) 좌표를 WGS84 좌표로 변환
 
@@ -81,7 +80,7 @@ class CoordinateConverter:
         return wgs84_coords
 
     @classmethod
-    def _wgs84_to_grs80(cls, longitude: float, latitude: float) -> Tuple[float, float]:
+    def _wgs84_to_grs80(cls, longitude: float, latitude: float) -> tuple[float, float]:
         """WGS84를 GRS80으로 변환 (7매개변수 변환)"""
         # 도를 라디안으로 변환
         lon_rad = math.radians(longitude)
@@ -125,7 +124,7 @@ class CoordinateConverter:
         return (math.degrees(lon_new), math.degrees(lat_new))
 
     @classmethod
-    def _grs80_to_wgs84(cls, longitude: float, latitude: float) -> Tuple[float, float]:
+    def _grs80_to_wgs84(cls, longitude: float, latitude: float) -> tuple[float, float]:
         """GRS80을 WGS84로 변환 (역변환)"""
         # 역변환 파라미터 (부호 반대)
         lon_rad = math.radians(longitude)
@@ -165,7 +164,7 @@ class CoordinateConverter:
         return (math.degrees(lon_new), math.degrees(lat_new))
 
     @classmethod
-    def _geodetic_to_tm(cls, longitude: float, latitude: float) -> Tuple[float, float]:
+    def _geodetic_to_tm(cls, longitude: float, latitude: float) -> tuple[float, float]:
         """지리좌표를 중부원점TM 좌표로 변환"""
         params = cls.KOREA_TM_CENTRAL
         a = cls.ELLIPSOID_GRS80["a"]
@@ -242,7 +241,7 @@ class CoordinateConverter:
         return (x, y)
 
     @classmethod
-    def _tm_to_geodetic(cls, x: float, y: float) -> Tuple[float, float]:
+    def _tm_to_geodetic(cls, x: float, y: float) -> tuple[float, float]:
         """중부원점TM 좌표를 지리좌표로 변환"""
         params = cls.KOREA_TM_CENTRAL
         a = cls.ELLIPSOID_GRS80["a"]
@@ -313,8 +312,8 @@ class CoordinateConverter:
 
 
 def convert_coordinates(
-    coords: Dict[str, float], from_system: str, to_system: str
-) -> Dict[str, float]:
+    coords: dict[str, float], from_system: str, to_system: str
+) -> dict[str, float]:
     """
     좌표계 간 변환을 수행하는 편의 함수
 
@@ -346,7 +345,7 @@ def convert_coordinates(
         raise ValueError(f"Unsupported conversion: {from_system} to {to_system}")
 
 
-def validate_coordinates(coords: Dict[str, float], coord_system: str) -> bool:
+def validate_coordinates(coords: dict[str, float], coord_system: str) -> bool:
     """
     좌표가 유효한 범위에 있는지 확인
 

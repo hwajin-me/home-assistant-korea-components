@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 import math
 import re
 from urllib.parse import urlencode
@@ -40,7 +39,7 @@ async def _request(session, method, url, **kwargs):
             if not isinstance(result, dict):
                 raise KakaoError("Kakao response is not an object")
             return result
-    except (aiohttp.ClientError, asyncio.TimeoutError, ValueError) as err:
+    except (TimeoutError, aiohttp.ClientError, ValueError) as err:
         # Never log request headers, signed tokens, response bodies or cookies.
         raise KakaoError(f"Kakao request failed ({type(err).__name__})") from None
 

@@ -1,10 +1,13 @@
 """Fuel price sensors."""
+
 from __future__ import annotations
+
 from typing import Any
+
 from homeassistant.components.sensor import SensorEntity, SensorStateClass
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+
 from ..const import DOMAIN
-from . import FUEL_TYPES, SIDO_CODES
 from .coordinator import FuelCoordinator
 from .device import fuel_device
 
@@ -75,7 +78,11 @@ class FuelLowSensor(CoordinatorEntity[FuelCoordinator], SensorEntity):
         }
         if len(items) > 1:
             attrs["ranking"] = [
-                {"name": i.get("station_name"), "price": i.get("price"),
-                 "address": i.get("address")} for i in items[:5]
+                {
+                    "name": i.get("station_name"),
+                    "price": i.get("price"),
+                    "address": i.get("address"),
+                }
+                for i in items[:5]
             ]
         return attrs

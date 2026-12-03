@@ -1,6 +1,6 @@
 """Typed dates, timestamps, booleans and upcoming opening boundaries."""
 
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -47,10 +47,10 @@ def test_date_fields(entry_data, record, raw, expected):
     "raw,expected",
     [
         ("2026-09-21 09:00:00", datetime(2026, 9, 21, 9, tzinfo=SEOUL)),
-        ("2026-09-21T00:00:00Z", datetime(2026, 9, 21, tzinfo=timezone.utc)),
+        ("2026-09-21T00:00:00Z", datetime(2026, 9, 21, tzinfo=UTC)),
         (
-            datetime(2026, 9, 21, tzinfo=timezone.utc),
-            datetime(2026, 9, 21, tzinfo=timezone.utc),
+            datetime(2026, 9, 21, tzinfo=UTC),
+            datetime(2026, 9, 21, tzinfo=UTC),
         ),
         ("bad", None),
         ("2026-02-30T12:00:00", None),

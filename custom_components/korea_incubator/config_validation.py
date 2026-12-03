@@ -54,7 +54,7 @@ async def validate_service(session, service, data):
     params = {"serviceKey": unquote(key), "numOfRows": "1", "pageNo": "1"}
     now = datetime.now(ZoneInfo("Asia/Seoul"))
     if service == "airkorea":
-        from .airkorea import REALTIME_URL, STATIONS_BY_SIDO, UV_IDX_URL, SIDO_AREA_CODE
+        from .airkorea import REALTIME_URL, SIDO_AREA_CODE, STATIONS_BY_SIDO, UV_IDX_URL
 
         params.update(
             returnType="json",
@@ -77,7 +77,7 @@ async def validate_service(session, service, data):
                 },
             )
     elif service == "kma_weather":
-        from .kma_weather import VILAGE_URL, SIDO_LIST
+        from .kma_weather import SIDO_LIST, VILAGE_URL
         from .kma_weather.api import _base_time_vilage
 
         nx, ny = next(iter(SIDO_LIST[data["sido"]].values()))

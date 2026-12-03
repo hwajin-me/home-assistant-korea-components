@@ -5,6 +5,7 @@ Returns a payload shaped like voice-satellite-card-llm-tools'
 built-in weather panel (matched by ``toolName.endsWith('get_weather_forecast')
 && toolResult.forecast``).
 """
+
 from __future__ import annotations
 
 import logging
@@ -101,8 +102,7 @@ class GetKMAWeatherForecastTool(BaseKRTool):
             vol.Required(
                 "range",
                 description=(
-                    "'week', 'today', 'tomorrow', or a day name "
-                    "(monday-sunday)."
+                    "'week', 'today', 'tomorrow', or a day name (monday-sunday)."
                 ),
             ): vol.In(RANGE_OPTIONS),
             vol.Optional(
@@ -157,8 +157,10 @@ class GetKMAWeatherForecastTool(BaseKRTool):
             formatted = self._format_daily(entries)
         else:
             filtered = [
-                h for h in hourly
-                if h.get("datetime", "")[:10] == (target_date.isoformat() if target_date else "")
+                h
+                for h in hourly
+                if h.get("datetime", "")[:10]
+                == (target_date.isoformat() if target_date else "")
             ]
             if filtered:
                 forecast_type = "hourly"

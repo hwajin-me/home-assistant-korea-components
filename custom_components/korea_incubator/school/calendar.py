@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, time, date, timedelta
+from datetime import date, datetime, time
 from zoneinfo import ZoneInfo
 
 from homeassistant.components.calendar import CalendarEntity, CalendarEvent
@@ -31,6 +31,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
 class SchoolCalendar(CoordinatorEntity, CalendarEntity):
     """학교 학사일정 캘린더"""
+
     _attr_has_entity_name = True
     _attr_translation_key = "school_academic"
 
@@ -111,6 +112,7 @@ class SchoolCalendar(CoordinatorEntity, CalendarEntity):
 
 class SchoolClassCalendar(CoordinatorEntity, CalendarEntity):
     """학급 시간표 캘린더"""
+
     _attr_has_entity_name = True
     _attr_translation_key = "school_class"
 
@@ -165,11 +167,16 @@ class SchoolClassCalendar(CoordinatorEntity, CalendarEntity):
                     event_end = datetime.combine(day_date, end_t, tzinfo=KST)
 
                     if event_start >= now:
-                        upcoming_events.append((event_start, CalendarEvent(
-                            summary=subject,
-                            start=event_start,
-                            end=event_end,
-                        )))
+                        upcoming_events.append(
+                            (
+                                event_start,
+                                CalendarEvent(
+                                    summary=subject,
+                                    start=event_start,
+                                    end=event_end,
+                                ),
+                            )
+                        )
             except Exception:
                 continue
 
@@ -199,7 +206,10 @@ class SchoolClassCalendar(CoordinatorEntity, CalendarEntity):
 
         # Get translated lunch text (defaults to Korean if translation unavailable)
         try:
-            lunch_text = hass.localize("component.kr_public_data.calendar.school.lunch") or "점심시간"
+            lunch_text = (
+                hass.localize("component.kr_public_data.calendar.school.lunch")
+                or "점심시간"
+            )
         except Exception:
             lunch_text = "점심시간"
 
@@ -255,7 +265,7 @@ class SchoolClassCalendar(CoordinatorEntity, CalendarEntity):
                             end=datetime.combine(day_date, lunch_end, tzinfo=KST),
                         )
                     )
-            except Exception as e:
+            except Exception:
                 # Skip malformed schedule data
                 continue
 

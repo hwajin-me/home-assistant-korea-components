@@ -6,15 +6,15 @@ requests are encrypted with a key derived from the game-session JSESSIONID.
 
 from __future__ import annotations
 
-import base64
 import asyncio
+import base64
 import datetime as dt
 import json
 import logging
 import os
 import re
-from html import unescape
 from dataclasses import dataclass
+from html import unescape
 from urllib.parse import urlencode
 
 import aiohttp
@@ -454,7 +454,7 @@ class LotteryClient:
         Never convert a lottery number to an integer: leading zeros matter.
         """
         raw = unescape(str(detail.get("ltGmInfoCn") or ""))
-        raw = re.sub(r"<(?:br\b[^>]*|/p|/div)>", ";", raw, flags=re.I)
+        raw = re.sub(r"<(?:br\b[^>]*|/p|/div)>", ";", raw, flags=re.IGNORECASE)
         raw = re.sub(r"<[^>]*>", "", raw)
         numbers = []
         for match in re.finditer(

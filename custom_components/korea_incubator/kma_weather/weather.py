@@ -1,16 +1,26 @@
 """KMA Weather entity - full attributes."""
+
 from __future__ import annotations
+
 from typing import Any
+
 from homeassistant.components.weather import (
-    WeatherEntity, WeatherEntityFeature, Forecast,
+    Forecast,
+    WeatherEntity,
+    WeatherEntityFeature,
 )
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+
 from ..const import DOMAIN
 
 CONDITION_MAP = {
-    "sunny": "sunny", "partlycloudy": "partlycloudy", "cloudy": "cloudy",
-    "rainy": "rainy", "snowy": "snowy", "pouring": "pouring",
+    "sunny": "sunny",
+    "partlycloudy": "partlycloudy",
+    "cloudy": "cloudy",
+    "rainy": "rainy",
+    "snowy": "snowy",
+    "pouring": "pouring",
 }
 
 
@@ -32,8 +42,10 @@ class KMAWeather(CoordinatorEntity, WeatherEntity):
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, f"weather_{region_name}")},
             name=f"기상청 날씨예보 - {region_name}",
-            manufacturer="기상청", model="동네예보",
-            entry_type=DeviceEntryType.SERVICE)
+            manufacturer="기상청",
+            model="동네예보",
+            entry_type=DeviceEntryType.SERVICE,
+        )
 
     def _data(self) -> dict[str, Any]:
         return (self.coordinator.data or {}).get(self._region, {})
@@ -83,28 +95,34 @@ class KMAWeather(CoordinatorEntity, WeatherEntity):
         return self._data().get("uv_index")
 
     async def async_forecast_hourly(self) -> list[Forecast]:
-        return [Forecast(
-            datetime=f["datetime"],
-            condition=CONDITION_MAP.get(f.get("condition")),
-            native_temperature=f.get("temperature"),
-            native_apparent_temperature=f.get("apparent_temperature"),
-            precipitation_probability=f.get("precipitation_probability"),
-            native_precipitation=f.get("precipitation"),
-            humidity=f.get("humidity"),
-            native_wind_speed=f.get("wind_speed"),
-            wind_bearing=f.get("wind_bearing"),
-            cloud_coverage=f.get("cloud_coverage"),
-            native_dew_point=f.get("dew_point"),
-            uv_index=f.get("uv_index"),
-        ) for f in self._data().get("hourly_forecasts", [])]
+        return [
+            Forecast(
+                datetime=f["datetime"],
+                condition=CONDITION_MAP.get(f.get("condition")),
+                native_temperature=f.get("temperature"),
+                native_apparent_temperature=f.get("apparent_temperature"),
+                precipitation_probability=f.get("precipitation_probability"),
+                native_precipitation=f.get("precipitation"),
+                humidity=f.get("humidity"),
+                native_wind_speed=f.get("wind_speed"),
+                wind_bearing=f.get("wind_bearing"),
+                cloud_coverage=f.get("cloud_coverage"),
+                native_dew_point=f.get("dew_point"),
+                uv_index=f.get("uv_index"),
+            )
+            for f in self._data().get("hourly_forecasts", [])
+        ]
 
     async def async_forecast_daily(self) -> list[Forecast]:
-        return [Forecast(
-            datetime=f["datetime"],
-            condition=CONDITION_MAP.get(f.get("condition")),
-            native_temperature=f.get("temphigh"),
-            native_templow=f.get("templow"),
-            precipitation_probability=f.get("precipitation_probability"),
-            humidity=f.get("humidity"),
-            native_wind_speed=f.get("wind_speed"),
-        ) for f in self._data().get("daily_forecasts", [])]
+        return [
+            Forecast(
+                datetime=f["datetime"],
+                condition=CONDITION_MAP.get(f.get("condition")),
+                native_temperature=f.get("temphigh"),
+                native_templow=f.get("templow"),
+                precipitation_probability=f.get("precipitation_probability"),
+                humidity=f.get("humidity"),
+                native_wind_speed=f.get("wind_speed"),
+            )
+            for f in self._data().get("daily_forecasts", [])
+        ]

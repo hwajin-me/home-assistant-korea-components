@@ -1,11 +1,11 @@
 """GoodsFlow API client for Home Assistant integration."""
 
-from typing import Dict, Any
+from typing import Any
 
 import aiohttp
 
-from .exceptions import GoodsFlowAuthError, GoodsFlowConnectionError, GoodsFlowDataError
 from ..const import LOGGER
+from .exceptions import GoodsFlowAuthError, GoodsFlowConnectionError, GoodsFlowDataError
 
 
 async def _response_error(response: aiohttp.ClientResponse, fallback: str) -> str:
@@ -31,7 +31,7 @@ class GoodsFlowApiClient:
         """Set authentication token."""
         self._token = token
 
-    def _get_headers(self) -> Dict[str, str]:
+    def _get_headers(self) -> dict[str, str]:
         """Get request headers with authentication."""
         if not self._token:
             raise GoodsFlowAuthError("Token not set")
@@ -55,7 +55,7 @@ class GoodsFlowApiClient:
             LOGGER.error(f"Token validation failed: {e}")
             return False
 
-    async def _request(self, method: str, endpoint: str, **kwargs) -> Dict[str, Any]:
+    async def _request(self, method: str, endpoint: str, **kwargs) -> dict[str, Any]:
         """Make an authenticated request to the GoodsFlow API."""
         url = f"{self._base_url}/{endpoint}"
         headers = self._get_headers()
@@ -97,13 +97,13 @@ class GoodsFlowApiClient:
 
     async def async_get_tracking_list(
         self, limit: int = 10, start: int = 0, type_filter: str = "ALL"
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Get tracking list from GoodsFlow API."""
         params = {"limit": str(limit), "start": str(start), "type": type_filter}
 
         return await self._request("GET", "trans/trace/list/v3", params=params)
 
-    def parse_tracking_data(self, data: Dict[str, Any]) -> Dict[str, Any]:
+    def parse_tracking_data(self, data: dict[str, Any]) -> dict[str, Any]:
         """Parse and organize tracking data."""
         if not data or not data.get("success"):
             return {

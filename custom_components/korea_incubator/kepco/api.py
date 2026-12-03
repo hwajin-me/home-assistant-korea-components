@@ -145,9 +145,7 @@ class KepcoApiClient:
             if response.status_code == 200 and "confirmInfo.do" in str(response.url):
                 return True
             if response.status_code >= 500 or _is_maintenance_page(response):
-                self.last_error = (
-                    f"KEPCO service unavailable during login (HTTP {response.status_code})"
-                )
+                self.last_error = f"KEPCO service unavailable during login (HTTP {response.status_code})"
                 self.last_error_transient = True
             else:
                 self.last_error = f"HTTP {response.status_code}: login rejected"

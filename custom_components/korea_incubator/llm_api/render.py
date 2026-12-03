@@ -5,10 +5,11 @@ The voice-satellite card renders ``featured_image`` and
 We generate compact SVG tables/cards so the user sees a visual answer in
 addition to the LLM narration.
 """
+
 from __future__ import annotations
 
 import base64
-from typing import Iterable, Sequence
+from collections.abc import Iterable, Sequence
 
 # Korean-capable system font stack (works on macOS, Windows, Android, iOS).
 _FONT = (
@@ -17,11 +18,11 @@ _FONT = (
 )
 
 # Tailwind-ish dark palette so the cards harmonise with most HA themes.
-_BG = "#0f172a"        # slate-900
-_BG_ALT = "#1e293b"    # slate-800
-_FG = "#e2e8f0"        # slate-200
-_MUTED = "#94a3b8"     # slate-400
-_DIVIDER = "#334155"   # slate-700
+_BG = "#0f172a"  # slate-900
+_BG_ALT = "#1e293b"  # slate-800
+_FG = "#e2e8f0"  # slate-200
+_MUTED = "#94a3b8"  # slate-400
+_DIVIDER = "#334155"  # slate-700
 _DEFAULT_ACCENT = "#0ea5e9"  # sky-500
 
 

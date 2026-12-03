@@ -1,8 +1,11 @@
 """Bus arrival API using KakaoMap (reliable, no API key needed)."""
+
 from __future__ import annotations
-import logging
+
 import json
+import logging
 from typing import Any
+
 import aiohttp
 
 _LOGGER = logging.getLogger(__name__)
@@ -10,12 +13,15 @@ _LOGGER = logging.getLogger(__name__)
 KAKAO_BUS_URL = "https://map.kakao.com/bus/stop.json?busstopid={}"
 
 
-async def fetch_stop_data(session: aiohttp.ClientSession, stop_id: str) -> dict[str, Any]:
+async def fetch_stop_data(
+    session: aiohttp.ClientSession, stop_id: str
+) -> dict[str, Any]:
     """Fetch stop data from KakaoMap Bus."""
     url = KAKAO_BUS_URL.format(stop_id)
     headers = {"User-Agent": "Mozilla/5.0"}
-    async with session.get(url, headers=headers,
-                           timeout=aiohttp.ClientTimeout(total=10)) as r:
+    async with session.get(
+        url, headers=headers, timeout=aiohttp.ClientTimeout(total=10)
+    ) as r:
         r.raise_for_status()
         return json.loads(await r.text())
 

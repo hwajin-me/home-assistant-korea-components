@@ -1,14 +1,24 @@
 """Weather warning calendar entity - one per area."""
+
 from __future__ import annotations
-from datetime import datetime, timedelta
+
+from datetime import timedelta
+
 from homeassistant.components.calendar import CalendarEntity, CalendarEvent
-from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
+
 from ..const import DOMAIN
-from . import EVENT_TYPE_CANCELLED, EVENT_TYPE_KO, EVENT_TYPE_NONE, WARNING_TYPES, AREA_CODES
+from . import (
+    AREA_CODES,
+    EVENT_TYPE_CANCELLED,
+    EVENT_TYPE_KO,
+    EVENT_TYPE_NONE,
+    WARNING_TYPES,
+)
 from .coordinator import WeatherWarningCoordinator
 from .device import weather_device
+
 
 class KMAWeatherCalendar(CoordinatorEntity[WeatherWarningCoordinator], CalendarEntity):
     _attr_has_entity_name = True
@@ -36,11 +46,14 @@ class KMAWeatherCalendar(CoordinatorEntity[WeatherWarningCoordinator], CalendarE
                 continue
             edt = d.get("end_time_dt") or sdt + timedelta(hours=24)
             label = EVENT_TYPE_KO.get(et, "특보")
-            evts.append(CalendarEvent(
-                summary=f"{wn} {label}",
-                start=dt_util.as_local(sdt), end=dt_util.as_local(edt),
-                description=f"지역: {AREA_CODES.get(self._ac,'')}\n특보: {wn}\n등급: {label}",
-            ))
+            evts.append(
+                CalendarEvent(
+                    summary=f"{wn} {label}",
+                    start=dt_util.as_local(sdt),
+                    end=dt_util.as_local(edt),
+                    description=f"지역: {AREA_CODES.get(self._ac, '')}\n특보: {wn}\n등급: {label}",
+                )
+            )
         evts.sort(key=lambda e: e.start)
         return evts
 

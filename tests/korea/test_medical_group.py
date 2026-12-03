@@ -6,12 +6,12 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from homeassistant.config_entries import ConfigEntries, ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 
-from custom_components.korea_incubator.const import DOMAIN
 from custom_components.korea_incubator.animal_medical.group import (
-    migrate,
     FacilityEntry,
+    migrate,
     remove_device,
 )
 from custom_components.korea_incubator.animal_medical.sensor import (
@@ -21,6 +21,7 @@ from custom_components.korea_incubator.config_flow import (
     KoreaConfigFlow,
     KoreaOptionsFlow,
 )
+from custom_components.korea_incubator.const import DOMAIN
 
 
 @pytest.fixture
@@ -184,11 +185,11 @@ async def test_reconfigure_chooses_facility_and_updates_only_it(group_hass):
 async def test_all_platforms_preserve_both_facilities_and_independent_options(
     group_hass,
 ):
-    from custom_components.korea_incubator.animal_medical.group import setup
+    from custom_components.korea_incubator import binary_sensor, calendar, sensor
     from custom_components.korea_incubator.animal_medical.coordinator import (
         AnimalMedicalCoordinator,
     )
-    from custom_components.korea_incubator import sensor, binary_sensor, calendar
+    from custom_components.korea_incubator.animal_medical.group import setup
     from custom_components.korea_incubator.animal_medical.services import STORE
 
     hass = group_hass

@@ -8,7 +8,10 @@ from curl_cffi import AsyncSession
 from curl_cffi.requests.exceptions import RequestException as RequestsError
 
 from custom_components.korea_incubator.kepco.api import KepcoApiClient
-from custom_components.korea_incubator.kepco.exceptions import KepcoApiError, KepcoAuthError
+from custom_components.korea_incubator.kepco.exceptions import (
+    KepcoApiError,
+    KepcoAuthError,
+)
 
 pytestmark = pytest.mark.asyncio
 
@@ -150,9 +153,7 @@ async def test_expired_session_login_outage_stops_json_requests(client, session)
 
 
 async def test_relogin_failure_stops_before_json(client, session):
-    session.request.return_value = response(
-        url="https://pp.kepco.co.kr:8030/intro.do"
-    )
+    session.request.return_value = response(url="https://pp.kepco.co.kr:8030/intro.do")
     with patch.object(
         client, "async_login", new_callable=AsyncMock, return_value=False
     ) as login:

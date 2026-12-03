@@ -1,6 +1,5 @@
 """Optional Naver Place enrichment, without cookies or access-limit bypasses."""
 
-import asyncio
 import json
 import re
 from datetime import timedelta
@@ -203,7 +202,7 @@ async def _get(session, url, *, json_response=False):
                 chunks.append(chunk)
             body = b"".join(chunks)
             return body.decode("utf-8")
-    except (aiohttp.ClientError, asyncio.TimeoutError, ValueError) as err:
+    except (TimeoutError, aiohttp.ClientError, ValueError) as err:
         raise NaverError(f"Naver request failed ({type(err).__name__})") from None
 
 

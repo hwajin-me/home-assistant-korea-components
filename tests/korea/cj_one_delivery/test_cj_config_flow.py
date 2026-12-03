@@ -3,6 +3,7 @@
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+import voluptuous as vol
 
 from custom_components.korea_incubator.cj_one_delivery.api import AuthSession
 from custom_components.korea_incubator.cj_one_delivery.exceptions import InvalidAuth
@@ -99,10 +100,10 @@ def test_options_schema_bounds() -> None:
     assert schema({"scan_interval_minutes": 3}) == {"scan_interval_minutes": 3}
     assert schema({"scan_interval_minutes": 30}) == {"scan_interval_minutes": 30}
 
-    with pytest.raises(Exception):
+    with pytest.raises(vol.Invalid):
         schema({"scan_interval_minutes": 2})
 
-    with pytest.raises(Exception):
+    with pytest.raises(vol.Invalid):
         schema({"scan_interval_minutes": 31})
 
     migrated_schema = _cj_one_delivery_options_schema({"scan_interval_minutes": 180})

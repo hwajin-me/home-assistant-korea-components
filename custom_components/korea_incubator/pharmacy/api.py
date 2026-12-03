@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 import xml.etree.ElementTree as ET
 from urllib.parse import unquote
 
@@ -32,7 +31,7 @@ async def _fetch(session, url, api_key, params):
             if response.status != 200:
                 raise PharmacyApiError(f"Pharmacy HTTP {response.status}")
             root = ET.fromstring(await response.text())
-    except (aiohttp.ClientError, asyncio.TimeoutError, ET.ParseError) as err:
+    except (TimeoutError, aiohttp.ClientError, ET.ParseError) as err:
         raise PharmacyApiError(
             f"Pharmacy request failed ({type(err).__name__})"
         ) from None

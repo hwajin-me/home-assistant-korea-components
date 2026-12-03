@@ -79,12 +79,14 @@ async def test_api_error_does_not_retry_tls_profiles():
         "body": null
     }"""
 
-    with patch(
-        "custom_components.korea_incubator.disaster.api._fetch_with_profile",
-        AsyncMock(return_value=payload),
-    ) as fetch:
-        with pytest.raises(ValueError, match="기한만료된 서비스키"):
-            await fetch_disaster_messages("expired-key", count=1)
+    with (
+        patch(
+            "custom_components.korea_incubator.disaster.api._fetch_with_profile",
+            AsyncMock(return_value=payload),
+        ) as fetch,
+        pytest.raises(ValueError, match="기한만료된 서비스키"),
+    ):
+        await fetch_disaster_messages("expired-key", count=1)
 
     fetch.assert_awaited_once()
 
@@ -145,9 +147,7 @@ async def test_validation_accepts_key_that_only_reached_daily_limit():
     with patch(
         "custom_components.korea_incubator.disaster.api.fetch_disaster_messages",
         AsyncMock(
-            side_effect=DisasterDailyLimitError(
-                "서비스 요청제한횟수 초과", reset_at
-            )
+            side_effect=DisasterDailyLimitError("서비스 요청제한횟수 초과", reset_at)
         ),
     ):
         assert await validate_disaster_api("limited-key") is True

@@ -1,10 +1,11 @@
 """Test Arisu API client with both mock and real API calls."""
 
 import json
-import pytest
-import aiohttp
 from datetime import datetime
 from unittest.mock import AsyncMock, patch
+
+import aiohttp
+import pytest
 
 from custom_components.korea_incubator.arisu.api import ArisuApiClient
 from custom_components.korea_incubator.arisu.exceptions import (
@@ -337,13 +338,15 @@ class TestArisuApiMock:
 
 class TestArisuPublicationChecks:
     @pytest.mark.asyncio
-    @pytest.mark.parametrize("publication", [{}, {"pcaDeciFlag": None}, {"pcaDeciFlag": ""}])
+    @pytest.mark.parametrize(
+        "publication", [{}, {"pcaDeciFlag": None}, {"pcaDeciFlag": ""}]
+    )
     @pytest.mark.parametrize(
         "html,expected",
         [
             ('<script>var cgInfoData = {"totNapgiAmt":"45000"};</script>', True),
-            ('<script>var noResult = true;</script>', False),
-            ('<html>Service unavailable</html>', None),
+            ("<script>var noResult = true;</script>", False),
+            ("<html>Service unavailable</html>", None),
         ],
     )
     async def test_missing_publication_flag_checks_statement(
@@ -362,7 +365,9 @@ class TestArisuPublicationChecks:
                 with pytest.raises(ArisuDataError, match="Unrecognized Arisu response"):
                     await client.async_get_water_bill("123456789", "테스트", "2026-10")
             else:
-                result = await client.async_get_water_bill("123456789", "테스트", "2026-10")
+                result = await client.async_get_water_bill(
+                    "123456789", "테스트", "2026-10"
+                )
                 assert result["success"] is expected
                 if expected:
                     assert result["total_amount"] == 45000
@@ -376,7 +381,9 @@ class TestArisuPublicationChecks:
         response.status = 200
         response.json.side_effect = [{"csNmFlag": "Y"}, {"pcaDeciFlag": "invalid"}]
         mock_session.post.return_value.__aenter__.return_value = response
-        with pytest.raises(ArisuDataError, match="Invalid Arisu bill publication result"):
+        with pytest.raises(
+            ArisuDataError, match="Invalid Arisu bill publication result"
+        ):
             await ArisuApiClient(mock_session)._check_bill_available({}, {})
         assert mock_session.post.call_count == 2
 

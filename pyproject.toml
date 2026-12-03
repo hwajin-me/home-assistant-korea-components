@@ -42,3 +42,20 @@ exclude_lines = [
     "class .*\\bProtocol\\):",
     "@(abc\\.)?abstractmethod",
 ]
+
+[tool.ruff.lint]
+ignore = [
+    # Integrations deliberately catch broad exceptions so one flaky upstream
+    # API (HTML changes, WAF pages, transport errors) cannot crash setup or
+    # the coordinator; failures are logged and surfaced as UpdateFailed.
+    "BLE001",
+    "S110",
+    "S112",
+    # Home Assistant entities declare `_attr_*` defaults (e.g. event types)
+    # as class attributes by convention.
+    "RUF012",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Nested `with patch(...)` blocks keep test setup readable.
+"tests/**" = ["SIM117"]

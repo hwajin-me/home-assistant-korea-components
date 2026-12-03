@@ -1,20 +1,27 @@
 """Weather warning event entities."""
+
 from __future__ import annotations
+
 from typing import Any
+
 from homeassistant.components.event import EventEntity
 from homeassistant.core import callback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+
 from ..const import DOMAIN
-from . import EVENT_TYPE_NONE, EVENT_TYPES, WARNING_TYPES, AREA_CODES
+from . import AREA_CODES, EVENT_TYPE_NONE, EVENT_TYPES
 from .coordinator import WeatherWarningCoordinator
 from .device import weather_device
+
 
 class KMAWeatherEvent(CoordinatorEntity[WeatherWarningCoordinator], EventEntity):
     _attr_has_entity_name = True
     _attr_translation_key = "weather_warning"
     _attr_event_types = EVENT_TYPES
 
-    def __init__(self, coordinator, area_code, warning_code, warning_id, warning_name, icon):
+    def __init__(
+        self, coordinator, area_code, warning_code, warning_id, warning_name, icon
+    ):
         super().__init__(coordinator)
         self._area_code = area_code
         self._warning_code = warning_code
@@ -33,8 +40,10 @@ class KMAWeatherEvent(CoordinatorEntity[WeatherWarningCoordinator], EventEntity)
         data = area.get(self._warning_code, {})
         new = data.get("event_type", EVENT_TYPE_NONE)
         if self._last is not None and new != self._last:
-            ed: dict[str, Any] = {"warning_type": self._warning_name,
-                                  "area": AREA_CODES.get(self._area_code, "")}
+            ed: dict[str, Any] = {
+                "warning_type": self._warning_name,
+                "area": AREA_CODES.get(self._area_code, ""),
+            }
             if data.get("start_time"):
                 ed["start_time"] = data["start_time"]
             if data.get("end_time"):
@@ -48,7 +57,10 @@ class KMAWeatherEvent(CoordinatorEntity[WeatherWarningCoordinator], EventEntity)
         if not self.coordinator.data:
             return {}
         d = self.coordinator.data.get(self._area_code, {}).get(self._warning_code, {})
-        a: dict[str, Any] = {"warning_type": self._warning_name, "area_code": self._area_code}
+        a: dict[str, Any] = {
+            "warning_type": self._warning_name,
+            "area_code": self._area_code,
+        }
         if d.get("start_time"):
             a["start_time"] = d["start_time"]
         if d.get("end_time"):

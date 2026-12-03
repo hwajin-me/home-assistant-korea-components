@@ -6,12 +6,13 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import aiohttp
 import pytest
 
+from custom_components.korea_incubator.config_flow import KoreaOptionsFlow
 from custom_components.korea_incubator.config_validation import (
     PublicDataAuthError,
     validate_response,
     validate_service,
 )
-from custom_components.korea_incubator.config_flow import KoreaOptionsFlow
+
 from .test_reconfigure import make_flow
 
 

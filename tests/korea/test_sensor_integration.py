@@ -1,12 +1,12 @@
 """Integration tests for Korea sensors with all services."""
 
-import pytest
 from unittest.mock import MagicMock, patch
 
+import pytest
 from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
 
-from custom_components.korea_incubator.sensor import async_setup_entry, KoreaSensor
 from custom_components.korea_incubator.const import DOMAIN
+from custom_components.korea_incubator.sensor import KoreaSensor, async_setup_entry
 
 
 class TestSensorIntegration:
@@ -83,7 +83,10 @@ class TestSensorIntegration:
             }
         }
 
-        with patch("custom_components.korea_incubator.sensor.er.async_get", return_value=MagicMock()):
+        with patch(
+            "custom_components.korea_incubator.sensor.er.async_get",
+            return_value=MagicMock(),
+        ):
             await async_setup_entry(mock_hass, mock_entry_gasapp, mock_add_entities)
 
         entities = mock_add_entities.call_args[0][0]
@@ -231,9 +234,7 @@ class TestSensorIntegration:
         ]
 
     @pytest.mark.asyncio
-    async def test_setup_transit_sensors_without_shared_coordinator(
-        self, mock_hass
-    ):
+    async def test_setup_transit_sensors_without_shared_coordinator(self, mock_hass):
         """Transit stores per-station coordinators instead of a shared one."""
         entry = MagicMock()
         entry.entry_id = "test_transit_entry"

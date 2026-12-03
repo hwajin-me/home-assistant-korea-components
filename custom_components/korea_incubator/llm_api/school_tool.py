@@ -1,4 +1,5 @@
 """School lunch + timetable LLM tools (NEIS Open API)."""
+
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta
@@ -13,8 +14,8 @@ from ..school import ALLERGY_MAP
 from .base_tool import BaseKRTool
 from .render import svg_card, svg_table
 
-_SCHOOL_ACCENT = "#0ea5e9"   # sky
-_MEAL_ACCENT = "#84cc16"     # lime
+_SCHOOL_ACCENT = "#0ea5e9"  # sky
+_MEAL_ACCENT = "#84cc16"  # lime
 
 
 def _resolve_iso_date(when: str) -> str | None:
@@ -105,8 +106,7 @@ class GetSchoolTimetableTool(BaseKRTool):
     service = ENTRY_SCHOOL
     name = "get_school_timetable"
     description = (
-        "Return the class timetable for a configured grade-class on a "
-        "given date."
+        "Return the class timetable for a configured grade-class on a given date."
     )
     parameters = vol.Schema(
         {

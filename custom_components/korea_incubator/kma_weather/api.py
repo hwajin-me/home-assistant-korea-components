@@ -1,13 +1,17 @@
 """KMA Weather API - full attributes including dew point + apparent temp."""
+
 from __future__ import annotations
-import logging
+
 import json
+import logging
 import math
 from collections import defaultdict
 from datetime import datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
+
 import aiohttp
+
 from . import VILAGE_URL
 
 _LOGGER = logging.getLogger(__name__)
@@ -17,14 +21,33 @@ SKY_MAP = {1: "sunny", 3: "partlycloudy", 4: "cloudy"}
 SKY_CLOUD_PCT = {1: 10, 3: 70, 4: 95}
 PTY_MAP_SHORT = {0: None, 1: "rainy", 2: "snowy", 3: "snowy", 4: "pouring"}
 
-WIND_DIR_16 = ["N","NNE","NE","ENE","E","ESE","SE","SSE",
-               "S","SSW","SW","WSW","W","WNW","NW","NNW","N"]
+WIND_DIR_16 = [
+    "N",
+    "NNE",
+    "NE",
+    "ENE",
+    "E",
+    "ESE",
+    "SE",
+    "SSE",
+    "S",
+    "SSW",
+    "SW",
+    "WSW",
+    "W",
+    "WNW",
+    "NW",
+    "NNW",
+    "N",
+]
+
 
 def _wind_direction_str(vec):
     if vec is None:
         return None
     idx = int((vec + 22.5 * 0.5) / 22.5)
     return WIND_DIR_16[min(idx, 16)]
+
 
 def _base_time_vilage():
     now = datetime.now(KST)
@@ -38,6 +61,7 @@ def _base_time_vilage():
         dt -= timedelta(days=1)
     return dt.strftime("%Y%m%d"), f"{base:02d}00"
 
+
 def _float(v):
     if v is None or v == "" or v == "강수없음" or v == "적설없음":
         return None
@@ -47,8 +71,10 @@ def _float(v):
     except ValueError:
         return None
 
+
 def _condition(sky, pty):
     return PTY_MAP_SHORT.get(pty) or SKY_MAP.get(sky, "cloudy")
+
 
 def _dew_point(temp, humidity):
     """Approximate dew point using Magnus formula."""
@@ -57,6 +83,7 @@ def _dew_point(temp, humidity):
     a, b = 17.27, 237.7
     alpha = (a * temp / (b + temp)) + math.log(humidity / 100.0)
     return round(b * alpha / (a - alpha), 1)
+
 
 def _apparent_temp(temp, wind_speed, humidity):
     """Approximate apparent (feels-like) temperature.
@@ -68,22 +95,45 @@ def _apparent_temp(temp, wind_speed, humidity):
 
     if temp <= 10 and ws > 1.3:
         # Wind chill (Environment Canada formula, metric)
-        wc = 13.12 + 0.6215 * temp - 11.37 * (ws * 3.6)**0.16 + 0.3965 * temp * (ws * 3.6)**0.16
+        wc = (
+            13.12
+            + 0.6215 * temp
+            - 11.37 * (ws * 3.6) ** 0.16
+            + 0.3965 * temp * (ws * 3.6) ** 0.16
+        )
         return round(wc, 1)
     elif temp >= 27:
         # Simplified heat index (Steadman)
-        hi = -8.785 + 1.611*temp + 2.339*rh - 0.1461*temp*rh - 0.01231*temp**2 - 0.01642*rh**2 + 0.002212*temp**2*rh + 0.000725*temp*rh**2 - 0.000003582*temp**2*rh**2
+        hi = (
+            -8.785
+            + 1.611 * temp
+            + 2.339 * rh
+            - 0.1461 * temp * rh
+            - 0.01231 * temp**2
+            - 0.01642 * rh**2
+            + 0.002212 * temp**2 * rh
+            + 0.000725 * temp * rh**2
+            - 0.000003582 * temp**2 * rh**2
+        )
         return round(hi, 1)
     return round(temp, 1)
 
 
 async def fetch_vilage_forecast(session, api_key, nx, ny) -> list[dict]:
     base_date, base_time = _base_time_vilage()
-    params = {"serviceKey": api_key, "numOfRows": "1000", "pageNo": "1",
-              "dataType": "JSON", "base_date": base_date, "base_time": base_time,
-              "nx": str(nx), "ny": str(ny)}
-    async with session.get(VILAGE_URL, params=params,
-                           timeout=aiohttp.ClientTimeout(total=20)) as r:
+    params = {
+        "serviceKey": api_key,
+        "numOfRows": "1000",
+        "pageNo": "1",
+        "dataType": "JSON",
+        "base_date": base_date,
+        "base_time": base_time,
+        "nx": str(nx),
+        "ny": str(ny),
+    }
+    async with session.get(
+        VILAGE_URL, params=params, timeout=aiohttp.ClientTimeout(total=20)
+    ) as r:
         text = await r.text()
         if r.status != 200:
             _LOGGER.error("KMA HTTP %s: %s", r.status, text[:200])
@@ -95,7 +145,10 @@ async def fetch_vilage_forecast(session, api_key, nx, ny) -> list[dict]:
         return []
     rc = data.get("response", {}).get("header", {}).get("resultCode", "")
     if rc != "00":
-        _LOGGER.warning("KMA error: %s", data.get("response",{}).get("header",{}).get("resultMsg",""))
+        _LOGGER.warning(
+            "KMA error: %s",
+            data.get("response", {}).get("header", {}).get("resultMsg", ""),
+        )
         return []
     items = data.get("response", {}).get("body", {}).get("items", {}).get("item", [])
     return items if isinstance(items, list) else []
@@ -107,7 +160,7 @@ def parse_weather(items: list[dict]) -> dict[str, Any]:
 
     by_time: dict[str, dict[str, str]] = defaultdict(dict)
     for item in items:
-        key = f"{item.get('fcstDate','')}_{item.get('fcstTime','')}"
+        key = f"{item.get('fcstDate', '')}_{item.get('fcstTime', '')}"
         by_time[key][item.get("category", "")] = item.get("fcstValue", "")
 
     times = sorted(by_time.keys())
@@ -151,19 +204,21 @@ def parse_weather(items: list[dict]) -> dict[str, Any]:
         t_val = _float(fc.get("TMP") or fc.get("T1H"))
         h_val = _float(fc.get("REH"))
         w_val = _float(fc.get("WSD"))
-        hourly.append({
-            "datetime": iso,
-            "condition": _condition(s, p),
-            "temperature": t_val,
-            "precipitation_probability": _float(fc.get("POP")),
-            "precipitation": _float(fc.get("PCP") or fc.get("RN1")),
-            "humidity": h_val,
-            "wind_speed": w_val,
-            "wind_bearing": v,
-            "cloud_coverage": SKY_CLOUD_PCT.get(s),
-            "dew_point": _dew_point(t_val, h_val),
-            "apparent_temperature": _apparent_temp(t_val, w_val, h_val),
-        })
+        hourly.append(
+            {
+                "datetime": iso,
+                "condition": _condition(s, p),
+                "temperature": t_val,
+                "precipitation_probability": _float(fc.get("POP")),
+                "precipitation": _float(fc.get("PCP") or fc.get("RN1")),
+                "humidity": h_val,
+                "wind_speed": w_val,
+                "wind_bearing": v,
+                "cloud_coverage": SKY_CLOUD_PCT.get(s),
+                "dew_point": _dew_point(t_val, h_val),
+                "apparent_temperature": _apparent_temp(t_val, w_val, h_val),
+            }
+        )
 
     # Daily forecasts
     by_date: dict[str, list[dict]] = defaultdict(list)
@@ -174,7 +229,11 @@ def parse_weather(items: list[dict]) -> dict[str, Any]:
     for dt_str in sorted(by_date.keys()):
         entries = by_date[dt_str]
         temps = [e["temperature"] for e in entries if e["temperature"] is not None]
-        pops = [e["precipitation_probability"] for e in entries if e["precipitation_probability"] is not None]
+        pops = [
+            e["precipitation_probability"]
+            for e in entries
+            if e["precipitation_probability"] is not None
+        ]
         humids = [e["humidity"] for e in entries if e["humidity"] is not None]
         winds = [e["wind_speed"] for e in entries if e["wind_speed"] is not None]
 
@@ -183,9 +242,11 @@ def parse_weather(items: list[dict]) -> dict[str, Any]:
             if tt.startswith(dt_str.replace("-", "")):
                 raw = by_time[tt]
                 v = _float(raw.get("TMN"))
-                if v is not None: tmn = v
+                if v is not None:
+                    tmn = v
                 v = _float(raw.get("TMX"))
-                if v is not None: tmx = v
+                if v is not None:
+                    tmx = v
 
         conditions = [e["condition"] for e in entries if e["condition"]]
         day_cond = "cloudy"
@@ -194,16 +255,22 @@ def parse_weather(items: list[dict]) -> dict[str, Any]:
                 day_cond = p
                 break
 
-        daily.append({
-            "datetime": dt_str,
-            "condition": day_cond,
-            "temperature": round(sum(temps) / len(temps), 1) if temps else None,
-            "templow": tmn if tmn is not None else (round(min(temps), 1) if temps else None),
-            "temphigh": tmx if tmx is not None else (round(max(temps), 1) if temps else None),
-            "precipitation_probability": round(max(pops)) if pops else None,
-            "humidity": round(sum(humids) / len(humids)) if humids else None,
-            "wind_speed": round(sum(winds) / len(winds), 1) if winds else None,
-        })
+        daily.append(
+            {
+                "datetime": dt_str,
+                "condition": day_cond,
+                "temperature": round(sum(temps) / len(temps), 1) if temps else None,
+                "templow": tmn
+                if tmn is not None
+                else (round(min(temps), 1) if temps else None),
+                "temphigh": tmx
+                if tmx is not None
+                else (round(max(temps), 1) if temps else None),
+                "precipitation_probability": round(max(pops)) if pops else None,
+                "humidity": round(sum(humids) / len(humids)) if humids else None,
+                "wind_speed": round(sum(winds) / len(winds), 1) if winds else None,
+            }
+        )
 
     result["hourly_forecasts"] = hourly
     result["daily_forecasts"] = daily

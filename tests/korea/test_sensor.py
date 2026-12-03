@@ -1,14 +1,16 @@
+from datetime import datetime
+from unittest.mock import MagicMock
+
 import pytest
-from unittest.mock import MagicMock, AsyncMock
-from custom_components.korea_incubator.sensor import (
-    get_value_from_path,
-    parse_date_value,
-    KoreaSensor,
-)
-from custom_components.korea_incubator.kepco.device import KepcoDevice
 from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
-from datetime import datetime
+
+from custom_components.korea_incubator.kepco.device import KepcoDevice
+from custom_components.korea_incubator.sensor import (
+    KoreaSensor,
+    get_value_from_path,
+    parse_date_value,
+)
 
 
 @pytest.fixture
@@ -137,7 +139,10 @@ class TestKoreaSensor:
         assert sensor._attr_device_class == SensorDeviceClass.MONETARY
         assert sensor._attr_native_unit_of_measurement == "KRW"
         assert sensor._attr_state_class == SensorStateClass.TOTAL
-        assert sensor._attr_unique_id == "korea_kepco_test_usage_info_result_BILL_LAST_MONTH"
+        assert (
+            sensor._attr_unique_id
+            == "korea_kepco_test_usage_info_result_BILL_LAST_MONTH"
+        )
 
     def test_native_value_monetary(self, mock_coordinator, mock_device):
         sensor = KoreaSensor(

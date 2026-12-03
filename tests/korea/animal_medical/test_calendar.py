@@ -1,6 +1,6 @@
 """Calendar range boundaries, breaks, overnight hours and platform routing."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -57,8 +57,8 @@ async def test_breaks_split_events_and_range_overlap():
     assert (
         await entity.async_get_events(
             None,
-            TODAY.astimezone(timezone.utc),
-            (TODAY + timedelta(days=1)).astimezone(timezone.utc),
+            TODAY.astimezone(UTC),
+            (TODAY + timedelta(days=1)).astimezone(UTC),
         )
         == events
     )

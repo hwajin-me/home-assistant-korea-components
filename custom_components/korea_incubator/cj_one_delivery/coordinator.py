@@ -2,16 +2,17 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-import logging
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
+from ..const import TZ_ASIA_SEOUL
 from .api import CJOneDeliveryClient, DeliveryStatus
 from .const import (
     COMPLETED_SENSOR_RETENTION_DAYS,
@@ -21,7 +22,6 @@ from .const import (
     MAX_SCAN_INTERVAL_MINUTES,
     MIN_SCAN_INTERVAL_MINUTES,
 )
-from ..const import TZ_ASIA_SEOUL
 from .exceptions import CJOneDeliveryError, InvalidAuth
 
 _LOGGER = logging.getLogger(__name__)
@@ -120,11 +120,7 @@ class CJOneDeliveryCoordinator(DataUpdateCoordinator[dict[str, DeliveryStatus]])
         if not events:
             return
 
-        self.last_event = sorted(
-            events,
-            key=lambda event: event.event_time or "",
-            reverse=True,
-        )[0]
+        self.last_event = max(events, key=lambda event: event.event_time or "")
 
 
 def _event_from_status_change(

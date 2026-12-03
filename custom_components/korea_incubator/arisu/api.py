@@ -5,13 +5,13 @@ from __future__ import annotations
 import json
 import re
 from datetime import datetime, timedelta
-from typing import Dict, Any
+from typing import Any
 
 import aiohttp
 from bs4 import BeautifulSoup
 
-from .exceptions import ArisuAuthError, ArisuConnectionError, ArisuDataError
 from ..const import LOGGER
+from .exceptions import ArisuAuthError, ArisuConnectionError, ArisuDataError
 
 
 class ArisuApiClient:
@@ -32,7 +32,7 @@ class ArisuApiClient:
 
     async def async_get_water_bill_data(
         self, customer_number: str, customer_name: str
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Return the newest available statement within the last twelve months."""
         month = datetime.now().replace(day=1)
         tried_months = []
@@ -57,7 +57,7 @@ class ArisuApiClient:
 
     async def async_get_water_bill(
         self, customer_number: str, customer_name: str, billing_month: str
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Get water bill information from Arisu."""
         try:
             # Step 1: 초기 페이지에서 세션과 CSRF 토큰을 설정한다.
@@ -205,7 +205,7 @@ class ArisuApiClient:
             LOGGER.warning(f"Failed to initialize session: {e}")
             # 세션 초기화 실패해도 계속 진행
 
-    def _parse_html_response(self, html_content: str) -> Dict[str, Any]:
+    def _parse_html_response(self, html_content: str) -> dict[str, Any]:
         """Parse HTML response to extract water bill information based on HAR analysis."""
         try:
             soup = BeautifulSoup(html_content, "html.parser")
@@ -261,7 +261,7 @@ class ArisuApiClient:
         except Exception as e:
             raise ArisuDataError(f"HTML parsing failed: {e}")
 
-    def _parse_statement(self, statement: Any) -> Dict[str, Any]:
+    def _parse_statement(self, statement: Any) -> dict[str, Any]:
         """Read the redesigned bill page's JSON, retaining only sensor fields."""
         if not isinstance(statement, dict):
             raise ArisuDataError("Invalid Arisu statement object")
@@ -311,7 +311,7 @@ class ArisuApiClient:
             "arrears_info": arrears,
         }
 
-    def _extract_customer_info_from_har(self, soup: BeautifulSoup) -> Dict[str, str]:
+    def _extract_customer_info_from_har(self, soup: BeautifulSoup) -> dict[str, str]:
         """Extract customer information based on HAR file structure."""
         info = {}
 
@@ -319,9 +319,9 @@ class ArisuApiClient:
             # HAR에서 확인된 고객번호 패턴: 042389659
             customer_num_cell = soup.find(
                 "td",
-                string=lambda text: text and re.match(r"^\d{9}$", text.strip())
-                if text
-                else False,
+                string=lambda text: (
+                    text and re.match(r"^\d{9}$", text.strip()) if text else False
+                ),
             )
             if customer_num_cell:
                 info["customer_number"] = customer_num_cell.get_text(strip=True)
@@ -350,7 +350,7 @@ class ArisuApiClient:
 
         return info
 
-    def _extract_usage_info_from_har(self, soup: BeautifulSoup) -> Dict[str, Any]:
+    def _extract_usage_info_from_har(self, soup: BeautifulSoup) -> dict[str, Any]:
         """Extract usage information based on HAR file structure."""
         usage = {}
 
@@ -365,11 +365,10 @@ class ArisuApiClient:
                     if len(cells) >= 2:
                         # 사용량 값 추출
                         for i, cell in enumerate(cells):
-                            if "사용량" in cell.get_text():
-                                if i + 1 < len(cells):
-                                    usage_value = cells[i + 1].get_text(strip=True)
-                                    if usage_value and usage_value.isdigit():
-                                        usage["current_usage"] = int(usage_value)
+                            if "사용량" in cell.get_text() and i + 1 < len(cells):
+                                usage_value = cells[i + 1].get_text(strip=True)
+                                if usage_value and usage_value.isdigit():
+                                    usage["current_usage"] = int(usage_value)
 
             # 지침 정보 추출 (HAR에서 확인된 패턴)
             meter_readings = soup.find_all(
@@ -394,7 +393,7 @@ class ArisuApiClient:
 
         return usage
 
-    def _extract_arrears_info_from_har(self, soup: BeautifulSoup) -> Dict[str, Any]:
+    def _extract_arrears_info_from_har(self, soup: BeautifulSoup) -> dict[str, Any]:
         """Extract arrears information based on HAR file structure."""
         arrears = {}
 

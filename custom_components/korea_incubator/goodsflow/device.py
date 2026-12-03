@@ -6,9 +6,9 @@ import aiohttp
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import UpdateFailed
 
+from ..const import DOMAIN, LOGGER
 from .api import GoodsFlowApiClient
 from .exceptions import GoodsFlowAuthError, GoodsFlowConnectionError, GoodsFlowDataError
-from ..const import DOMAIN, LOGGER
 
 
 class GoodsFlowDevice:

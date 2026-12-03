@@ -135,7 +135,7 @@ async def test_same_account_is_allowed_but_other_account_is_not():
 
 
 async def test_rotated_goodsflow_token_does_not_create_duplicate():
-    flow, entry = make_flow(
+    flow, _entry = make_flow(
         "goodsflow", {"token": "old-token"}, unique_id="goodsflow_old-toke"
     )
     await flow.async_step_reconfigure()
@@ -351,8 +351,12 @@ async def test_weather_options_are_saved_and_reloaded(validate):
     )
 
 
-@pytest.mark.parametrize(("online_rejects", "expected"), [(True, "invalid_auth"), (False, None)])
-async def test_kepco_legacy_outage_verifies_credentials_online(online_rejects, expected):
+@pytest.mark.parametrize(
+    ("online_rejects", "expected"), [(True, "invalid_auth"), (False, None)]
+)
+async def test_kepco_legacy_outage_verifies_credentials_online(
+    online_rejects, expected
+):
     """While legacy is down, an explicit online rejection blocks the degraded entry."""
     flow, entry = make_flow(
         "kepco", {"username": "user1", "password": "pw1"}, unique_id="kepco_user1"

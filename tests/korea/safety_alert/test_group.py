@@ -4,19 +4,20 @@ from types import MappingProxyType
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from homeassistant.config_entries import ConfigEntries, ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.config_entries import ConfigEntry, ConfigEntries
-from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 
-from custom_components.korea_incubator.const import DOMAIN
-from custom_components.korea_incubator.safety_alert.group import (
-    migrate_entries,
-    region_id,
-    flatten_regions,
-    remove_region_device,
-)
 from custom_components.korea_incubator.config_flow import (
     KoreaConfigFlow,
+)
+from custom_components.korea_incubator.const import DOMAIN
+from custom_components.korea_incubator.safety_alert.group import (
+    flatten_regions,
+    migrate_entries,
+    region_id,
+    remove_region_device,
 )
 
 
@@ -128,10 +129,11 @@ async def test_interrupted_migration_resumes_from_another_source(registry_hass):
 
 
 async def test_group_platforms_and_failed_region_are_independent(registry_hass):
-    from custom_components.korea_incubator.safety_alert.group import setup_group
-    from custom_components.korea_incubator.safety_alert.device import SafetyAlertDevice
-    from custom_components.korea_incubator import sensor, binary_sensor
     from homeassistant.helpers.update_coordinator import UpdateFailed
+
+    from custom_components.korea_incubator import binary_sensor, sensor
+    from custom_components.korea_incubator.safety_alert.device import SafetyAlertDevice
+    from custom_components.korea_incubator.safety_alert.group import setup_group
 
     hass = registry_hass
     parent, _, _ = add_region(hass, "1")
@@ -213,7 +215,7 @@ async def test_removing_region_leaves_other_regions(registry_hass):
 async def test_modern_device_move_api_and_empty_parent_cleanup(registry_hass):
     hass = registry_hass
     first, _, first_entity = add_region(hass, "1")
-    second, second_device, second_entity = add_region(hass, "2")
+    _second, second_device, second_entity = add_region(hass, "2")
     devices = dr.async_get(hass)
     empty_parent = devices.async_get_or_create(
         config_entry_id=first.entry_id, identifiers={(DOMAIN, "safety_alert_service")}

@@ -1,4 +1,5 @@
 """Safety alert (안전디딤돌) LLM tool."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -11,15 +12,13 @@ from ..const import ENTRY_SAFETY_ALERT
 from .base_tool import BaseKRTool
 from .render import grid_results, svg_card
 
-_SAFETY_ACCENT = "#ea580c"   # orange-red
+_SAFETY_ACCENT = "#ea580c"  # orange-red
 
 
 class GetSafetyAlertsTool(BaseKRTool):
     service = ENTRY_SAFETY_ALERT
     name = "get_safety_alerts"
-    description = (
-        "Return the latest 안전디딤돌 alerts for the configured region(s)."
-    )
+    description = "Return the latest 안전디딤돌 alerts for the configured region(s)."
     parameters = vol.Schema(
         {
             vol.Optional(
@@ -49,36 +48,40 @@ class GetSafetyAlertsTool(BaseKRTool):
             if coord is None or coord.data is None:
                 continue
             alerts = (coord.data.get("parsed_data", {}).get("data") or [])[:limit]
-            out.append({
-                "region_name": region.get("name") or code,
-                "region_code": code,
-                "count": len(alerts),
-                "alerts": [
-                    {
-                        "message": a.get("MSG_CN") or a.get("message"),
-                        "category": a.get("DSSTR_SE_NM"),
-                        "level": a.get("EMRGNCY_STEP_NM"),
-                        "area": a.get("RCV_AREA_NM"),
-                        "created_at": a.get("REGIST_DT"),
-                    }
-                    for a in alerts
-                ],
-            })
+            out.append(
+                {
+                    "region_name": region.get("name") or code,
+                    "region_code": code,
+                    "count": len(alerts),
+                    "alerts": [
+                        {
+                            "message": a.get("MSG_CN") or a.get("message"),
+                            "category": a.get("DSSTR_SE_NM"),
+                            "level": a.get("EMRGNCY_STEP_NM"),
+                            "area": a.get("RCV_AREA_NM"),
+                            "created_at": a.get("REGIST_DT"),
+                        }
+                        for a in alerts
+                    ],
+                }
+            )
 
         total = sum(r["count"] for r in out)
         items = []
         for r in out:
             for a in r["alerts"]:
-                items.append((
-                    f"{r['region_name']} · {a.get('category') or '경보'}",
-                    [
-                        ("등급", a.get("level") or "-"),
-                        ("지역", a.get("area") or "-"),
-                        ("시각", (a.get("created_at") or "")[:16]),
-                        ("내용", (a.get("message") or "")[:60]),
-                    ],
-                    None,
-                ))
+                items.append(
+                    (
+                        f"{r['region_name']} · {a.get('category') or '경보'}",
+                        [
+                            ("등급", a.get("level") or "-"),
+                            ("지역", a.get("area") or "-"),
+                            ("시각", (a.get("created_at") or "")[:16]),
+                            ("내용", (a.get("message") or "")[:60]),
+                        ],
+                        None,
+                    )
+                )
 
         if items:
             results = grid_results(items, accent=_SAFETY_ACCENT)

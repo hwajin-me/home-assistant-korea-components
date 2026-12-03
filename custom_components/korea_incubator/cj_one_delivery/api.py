@@ -6,14 +6,14 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from datetime import datetime, timedelta
 import base64
-from collections.abc import Awaitable, Callable
 import hashlib
 import json
 import logging
 import re
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+from datetime import datetime, timedelta
 from typing import Any
 from urllib.parse import quote, unquote
 
@@ -25,9 +25,9 @@ try:
 except ImportError:  # cryptography < 43
     SEED = algorithms.SEED
 
-from .exceptions import CJOneDeliveryError, CannotConnect, InvalidAuth
-from .const import COMPLETED_COUNT_RETENTION_DAYS
 from ..const import TZ_ASIA_SEOUL
+from .const import COMPLETED_COUNT_RETENTION_DAYS
+from .exceptions import CannotConnect, CJOneDeliveryError, InvalidAuth
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -513,7 +513,7 @@ def _kisa_decrypt(encrypted_text: str) -> str:
 
 def _build_authentication(device_id: str) -> str:
     """앱의 authentication 헤더 값을 생성합니다."""
-    first = _aes_cbc_encrypt_b64("MOBCST|any".encode(), AUTH_TYPE1_KEY, AUTH_TYPE1_IV)
+    first = _aes_cbc_encrypt_b64(b"MOBCST|any", AUTH_TYPE1_KEY, AUTH_TYPE1_IV)
     timestamp = datetime.now().strftime("%Y%m%d%H%M%S.%f")[:18]
     second_plain = f"{first}^{device_id.upper()}|{timestamp}".encode()
     return _aes_cbc_encrypt_b64(second_plain, AUTH_TYPE2_KEY, AUTH_TYPE1_IV)

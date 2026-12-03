@@ -9,7 +9,9 @@ most recently) sometimes gets reset. We try a small list of widely-tested
 profiles in order and reuse the first one that works for the rest of the
 process lifetime.
 """
+
 from __future__ import annotations
+
 import asyncio
 import json
 import logging
@@ -158,7 +160,9 @@ async def _fetch_with_profile(profile: str, params: dict[str, str]) -> str:
         return r.text
 
 
-async def fetch_disaster_messages(api_key: str, count: int = 30) -> list[dict[str, Any]]:
+async def fetch_disaster_messages(
+    api_key: str, count: int = 30
+) -> list[dict[str, Any]]:
     global _working_profile
     if reset_at := _active_daily_limit(api_key):
         raise DisasterDailyLimitError("서비스 요청제한횟수 초과", reset_at)
@@ -167,7 +171,10 @@ async def fetch_disaster_messages(api_key: str, count: int = 30) -> list[dict[st
 
     # Build the order to try: known-good first, then the rest.
     if _working_profile and _working_profile in _IMPERSONATE_PROFILES:
-        ordered = (_working_profile, *(p for p in _IMPERSONATE_PROFILES if p != _working_profile))
+        ordered = (
+            _working_profile,
+            *(p for p in _IMPERSONATE_PROFILES if p != _working_profile),
+        )
     else:
         ordered = _IMPERSONATE_PROFILES
 
@@ -191,7 +198,7 @@ async def fetch_disaster_messages(api_key: str, count: int = 30) -> list[dict[st
                 )
                 raise DisasterDailyLimitError(err.message, reset_at) from err
             raise
-        except Exception as err:  # noqa: BLE001 — curl_cffi raises plain Exception subclasses
+        except Exception as err:
             last_err = err
             _LOGGER.debug(
                 "Disaster API attempt %d with %s failed: %s",

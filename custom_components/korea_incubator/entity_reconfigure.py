@@ -3,7 +3,8 @@
 from collections.abc import Mapping
 from functools import wraps
 
-from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 
 from .const import DOMAIN
 

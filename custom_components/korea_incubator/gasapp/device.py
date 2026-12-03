@@ -1,15 +1,14 @@
 """GasApp device for Home Assistant integration."""
 
 from datetime import datetime
-from typing import Optional
 
 import aiohttp
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import UpdateFailed
 
+from ..const import DOMAIN, LOGGER
 from .api import GasAppApiClient
 from .exceptions import GasAppAuthError, GasAppConnectionError, GasAppDataError
-from ..const import DOMAIN, LOGGER
 
 
 class GasAppDevice:
@@ -107,7 +106,7 @@ class GasAppDevice:
             )
             raise UpdateFailed(f"Unexpected error: {err}")
 
-    def get_current_month_usage(self) -> Optional[str]:
+    def get_current_month_usage(self) -> str | None:
         """Get current month's gas usage."""
         if not self.data.get("current_bill"):
             return None
@@ -119,7 +118,7 @@ class GasAppDevice:
             return latest.get("usageQty")
         return None
 
-    def get_current_month_charge(self) -> Optional[int]:
+    def get_current_month_charge(self) -> int | None:
         """Get current month's gas charge amount."""
         if not self.data.get("current_bill"):
             return None
@@ -130,13 +129,13 @@ class GasAppDevice:
             return latest.get("chargeAmtQty")
         return None
 
-    def get_bill_title(self) -> Optional[str]:
+    def get_bill_title(self) -> str | None:
         """Get bill title."""
         if not self.data.get("current_bill"):
             return None
         return self.data["current_bill"].get("title1")
 
-    def get_total_charge(self) -> Optional[str]:
+    def get_total_charge(self) -> str | None:
         """Get total charge for current month."""
         if not self.data.get("current_bill"):
             return None

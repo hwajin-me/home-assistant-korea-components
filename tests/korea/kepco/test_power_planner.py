@@ -133,14 +133,17 @@ def test_staleness_detection():
 
 
 def test_late_online_sample_keeps_newer_korean_meter_reading(mock_hass, mock_session):
-    device = KepcoDevice(mock_hass, "entry_a", "test_user", "test_password", mock_session)
+    device = KepcoDevice(
+        mock_hass, "entry_a", "test_user", "test_password", mock_session
+    )
     latest = device.ingest_power_planner(
         {"RETURN_CD": "00", "F_AP_QT": "12", "ST_TIME": "2026-12-01 23:00"},
         now=FIXED_NOW,
     )
     assert latest.observed_at == FIXED_NOW
     device.ingest_power_planner(
-        {"RETURN_CD": "00", "F_AP_QT": "11"}, observed_at=FIXED_NOW - timedelta(minutes=1)
+        {"RETURN_CD": "00", "F_AP_QT": "11"},
+        observed_at=FIXED_NOW - timedelta(minutes=1),
     )
     assert device.get_current_usage() == 12
     assert device.last_power_planner == latest
@@ -193,9 +196,7 @@ async def test_service_registration_ingest_errors_and_unload(mock_hass, mock_ses
 
     device = KepcoDevice(mock_hass, "entry_a", "user1", "pw1", mock_session)
     coordinator = MagicMock()
-    mock_hass.data[DOMAIN] = {
-        "entry_a": {"device": device, "coordinator": coordinator}
-    }
+    mock_hass.data[DOMAIN] = {"entry_a": {"device": device, "coordinator": coordinator}}
 
     async_register_kepco_services(mock_hass, "entry_a")
     assert (DOMAIN, SERVICE_INGEST_POWER_PLANNER) in registered
@@ -258,7 +259,10 @@ async def test_latest_usage_survives_legacy_refresh(
 
     device.api_client = AsyncMock()
     device.api_client.async_get_recent_usage.return_value = {
-        "result": {"F_AP_QT": "300.5", "ST_TIME": (FIXED_NOW + timedelta(minutes=offset)).isoformat()}
+        "result": {
+            "F_AP_QT": "300.5",
+            "ST_TIME": (FIXED_NOW + timedelta(minutes=offset)).isoformat(),
+        }
     }
     device.api_client.async_get_usage_info.return_value = {
         "SESS_CUSTNO": "TEST-CUST-001",

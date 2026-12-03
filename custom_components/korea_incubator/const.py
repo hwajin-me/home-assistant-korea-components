@@ -20,7 +20,9 @@ ENERGY_KILO_WATT_HOUR = "kWh"
 TZ_ASIA_SEOUL = pytz.timezone("Asia/Seoul")
 SSL_CONTEXT = ssl.create_default_context()
 
-CONF_ENTRY_TYPE = "service"  # 기존 service 필드와 호환을 위해 service 사용하거나 별도 정의
+CONF_ENTRY_TYPE = (
+    "service"  # 기존 service 필드와 호환을 위해 service 사용하거나 별도 정의
+)
 
 ENTRY_WEATHER = "weather_warning"
 ENTRY_TRANSIT = "transit"

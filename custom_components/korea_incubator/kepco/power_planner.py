@@ -60,7 +60,9 @@ def _parse_float(value: Any, *, field: str, required: bool = False) -> float | N
         try:
             parsed = float(value)
         except OverflowError:
-            raise KepcoApiError(f"Out-of-range value for powerPlanner field: {field}") from None
+            raise KepcoApiError(
+                f"Out-of-range value for powerPlanner field: {field}"
+            ) from None
     else:
         raise KepcoApiError(f"Unsupported type for powerPlanner field: {field}")
 
@@ -91,7 +93,9 @@ def _parse_tier(value: Any) -> int | None:
     return tier
 
 
-def _parse_observed_at(value: Any, fallback: datetime, *, kepco_local: bool = False) -> datetime:
+def _parse_observed_at(
+    value: Any, fallback: datetime, *, kepco_local: bool = False
+) -> datetime:
     if value is None:
         return fallback
     if isinstance(value, datetime):

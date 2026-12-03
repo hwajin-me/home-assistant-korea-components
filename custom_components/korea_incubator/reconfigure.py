@@ -78,6 +78,7 @@ class ServiceReconfigureFlow:
         """Return a retryable form if the API rejects the proposed settings."""
         import aiohttp
         from homeassistant.helpers.aiohttp_client import async_get_clientsession
+
         from .config_validation import PublicDataAuthError, validate_service
 
         try:
@@ -138,10 +139,13 @@ class ServiceReconfigureFlow:
     def _check_service_unique_id(self):
         entry = getattr(self, "_reconfigure_entry", None)
         from .animal_medical.group import FacilityEntry
+
         for saved in self._async_current_entries():
             for key, member in saved.data.get("facilities", {}).items():
                 if member.get("unique_id") == self.unique_id and not (
-                    isinstance(entry, FacilityEntry) and entry.parent == saved and entry.key == key
+                    isinstance(entry, FacilityEntry)
+                    and entry.parent == saved
+                    and entry.key == key
                 ):
                     raise AbortFlow("already_configured")
         if entry is None:
@@ -173,6 +177,7 @@ class ServiceReconfigureFlow:
         if entry is None:
             if data.get(CONF_ENTRY_TYPE) == "animal_medical":
                 from .animal_medical.group import add_facility
+
                 if result := add_facility(self, data, options):
                     return result
             # A reconfigured entry may still own its original device identity.
@@ -246,15 +251,18 @@ class ServiceReconfigureFlow:
         }
         if options is not None:
             new_options.update(options)
-        updates = dict(
-            data=data, options=new_options, unique_id=self.unique_id or entry.unique_id
-        )
+        updates = {
+            "data": data,
+            "options": new_options,
+            "unique_id": self.unique_id or entry.unique_id,
+        }
         reason = (
             "reauth_successful"
             if self.context.get("source") == "reauth"
             else "reconfigure_successful"
         )
         from .animal_medical.group import FacilityEntry, save_facility
+
         if isinstance(entry, FacilityEntry):
             if data["institution_type"] != entry.parent.data["institution_type"]:
                 return self.async_abort(reason="medical_type_mismatch")

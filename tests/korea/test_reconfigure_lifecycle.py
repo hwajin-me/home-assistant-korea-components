@@ -4,12 +4,13 @@ from types import MappingProxyType, SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from homeassistant.config_entries import ConfigEntry, ConfigEntries
+from homeassistant.config_entries import ConfigEntries, ConfigEntry
 from homeassistant.core import HomeAssistant
 
 from custom_components.korea_incubator.config_flow import KoreaConfigFlow
 from custom_components.korea_incubator.const import DOMAIN
 from custom_components.korea_incubator.entity_reconfigure import reconcile_entities
+
 from .test_reconfigure import make_flow
 
 
@@ -130,13 +131,15 @@ async def test_failed_setup_keeps_entity_registry_untouched():
     async def setup(hass, entry, add):
         raise ConnectionError("offline")
 
-    with patch(
-        "custom_components.korea_incubator.entity_reconfigure.er.async_get"
-    ) as get:
-        with pytest.raises(ConnectionError):
-            await setup(
-                MagicMock(), SimpleNamespace(data={"service": "airkorea"}), MagicMock()
-            )
+    with (
+        patch(
+            "custom_components.korea_incubator.entity_reconfigure.er.async_get"
+        ) as get,
+        pytest.raises(ConnectionError),
+    ):
+        await setup(
+            MagicMock(), SimpleNamespace(data={"service": "airkorea"}), MagicMock()
+        )
     get.assert_not_called()
 
 

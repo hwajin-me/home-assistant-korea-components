@@ -5,7 +5,6 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
-
 from homeassistant.const import Platform
 
 from custom_components.korea_incubator import async_setup_entry, async_unload_entry
@@ -19,14 +18,18 @@ COORD = "custom_components.korea_incubator.animal_medical.coordinator.AnimalMedi
 
 
 @pytest.mark.parametrize("kind", ["hospital", "pharmacy"])
-async def test_setup_sensor_refresh_unload(animal_hass, entry_data, record, kind, group_entry):
+async def test_setup_sensor_refresh_unload(
+    animal_hass, entry_data, record, kind, group_entry
+):
     entry_data["institution_type"] = kind
     entry = group_entry(MagicMock(data=entry_data, entry_id="entry"))
     coordinator = MagicMock(data=record, last_update_success=True)
     coordinator.async_refresh = AsyncMock()
     with patch(COORD, return_value=coordinator) as factory:
         assert await async_setup_entry(animal_hass, entry)
-    factory.assert_called_once_with(animal_hass, entry_data, config_entry=entry, options={}, storage_id="entry")
+    factory.assert_called_once_with(
+        animal_hass, entry_data, config_entry=entry, options={}, storage_id="entry"
+    )
     coordinator.async_refresh.assert_awaited_once()
     animal_hass.config_entries.async_forward_entry_setups.assert_awaited_once_with(
         entry, [Platform.SENSOR, Platform.CALENDAR, Platform.BINARY_SENSOR]
@@ -63,7 +66,9 @@ async def test_unload_failure_retains_store(animal_hass, entry_data):
     assert "entry" in animal_hass.data[DOMAIN]
 
 
-async def test_unavailable_facility_still_registers_entities(animal_hass, entry_data, group_entry):
+async def test_unavailable_facility_still_registers_entities(
+    animal_hass, entry_data, group_entry
+):
     entry = group_entry(MagicMock(data=entry_data, entry_id="entry"))
     coordinator = MagicMock(last_update_success=False)
     coordinator.async_refresh = AsyncMock()

@@ -7,7 +7,8 @@ from types import SimpleNamespace
 from uuid import uuid4
 
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 
 from ..const import DOMAIN
 from .sensor import institution_identifier
@@ -153,8 +154,8 @@ def migrate(hass, current):
 
 
 async def setup(hass, entry, platforms):
-    from .coordinator import AnimalMedicalCoordinator
     from .. import _async_animal_options_updated
+    from .coordinator import AnimalMedicalCoordinator
 
     parent = migrate(hass, entry)
     task_key = f"{DOMAIN}_medical_merge_cleanup"
@@ -198,10 +199,10 @@ async def cleanup(hass):
 
 def setup_platform(hass, entry, add, platform):
     """Create every facility's entities in one reconciliation pass."""
-    from .sensor import AnimalMedicalSensor
-    from .compact_sensor import setup_compact_sensors
     from .binary_sensor import MedicalBinarySensor
     from .calendar import MedicalHoursCalendar
+    from .compact_sensor import setup_compact_sensors
+    from .sensor import AnimalMedicalSensor
 
     for key, member in entry.data["facilities"].items():
         coord = hass.data[DOMAIN][entry.entry_id]["facilities"].get(key)

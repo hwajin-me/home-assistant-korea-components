@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Dict, List, Optional
-
 import curl_cffi
 
 from ..const import LOGGER
@@ -47,11 +45,11 @@ class SafetyAlertRegionApiClient:
     def __init__(self, session=None) -> None:
         pass
 
-    async def async_get_sido_list(self) -> List[Dict[str, str]]:
+    async def async_get_sido_list(self) -> list[dict[str, str]]:
         """Return hardcoded list of sido (시도) regions."""
         return _SIDO_LIST
 
-    async def async_get_sgg_list(self, sido_code: str) -> Optional[List[Dict[str, str]]]:
+    async def async_get_sgg_list(self, sido_code: str) -> list[dict[str, str]] | None:
         """Get list of sgg (시군구) regions for a given sido via POST JSON."""
         url = f"{_BASE_URL}/changeSidoList.do"
         try:
@@ -64,7 +62,9 @@ class SafetyAlertRegionApiClient:
                     timeout=_TIMEOUT,
                 )
                 if response.status_code != 200:
-                    LOGGER.warning("Sgg list API failed with status: %s", response.status_code)
+                    LOGGER.warning(
+                        "Sgg list API failed with status: %s", response.status_code
+                    )
                     return None
                 text = response.text
                 LOGGER.debug("Sgg list raw response: %s", text[:300])
@@ -83,7 +83,9 @@ class SafetyAlertRegionApiClient:
             LOGGER.warning("Sgg list API request failed: %s", e)
             return None
 
-    async def async_get_emd_list(self, sido_code: str, sgg_code: str) -> Optional[List[Dict[str, str]]]:
+    async def async_get_emd_list(
+        self, sido_code: str, sgg_code: str
+    ) -> list[dict[str, str]] | None:
         """Get list of emd (읍면동) regions for a given sido and sgg via POST JSON."""
         url = f"{_BASE_URL}/changeSggList.do"
         try:
@@ -96,7 +98,9 @@ class SafetyAlertRegionApiClient:
                     timeout=_TIMEOUT,
                 )
                 if response.status_code != 200:
-                    LOGGER.warning("Emd list API failed with status: %s", response.status_code)
+                    LOGGER.warning(
+                        "Emd list API failed with status: %s", response.status_code
+                    )
                     return None
                 text = response.text
                 LOGGER.debug("Emd list raw response: %s", text[:300])

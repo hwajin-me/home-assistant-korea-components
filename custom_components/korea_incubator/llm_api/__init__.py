@@ -5,33 +5,18 @@ relevant to that service. The voice-satellite-card-llm-tools result schema
 is used so the voice-satellite card can auto-render compatible payloads
 (e.g. weather forecast).
 """
+
 from __future__ import annotations
 
 import logging
-from typing import Any, Callable
+from collections.abc import Callable
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import llm
 
-from ..const import (
-    DOMAIN,
-    ENTRY_AIRKOREA,
-    ENTRY_ARISU,
-    ENTRY_DISASTER,
-    ENTRY_EARTHQUAKE,
-    ENTRY_FUEL,
-    ENTRY_GASAPP,
-    ENTRY_KEPCO,
-    ENTRY_KMA_WEATHER,
-    ENTRY_PHARMACY,
-    ENTRY_SAFETY_ALERT,
-    ENTRY_SCHOOL,
-    ENTRY_TRANSIT,
-    ENTRY_WEATHER,
-)
+from ..const import DOMAIN
 from .const import (
-    API_DESCRIPTIONS,
     API_NAMES,
     API_PROMPTS,
 )
@@ -109,6 +94,6 @@ def async_cleanup_llm_api(unregister: Callable[[], None] | None) -> None:
 
 
 __all__ = [
-    "async_setup_llm_api",
     "async_cleanup_llm_api",
+    "async_setup_llm_api",
 ]

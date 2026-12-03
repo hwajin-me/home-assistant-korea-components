@@ -1,8 +1,9 @@
 """Parsers for NEIS API data."""
+
 import re
-from datetime import datetime, date
-from zoneinfo import ZoneInfo
+from datetime import datetime
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from . import ALLERGY_MAP
 
@@ -10,6 +11,7 @@ from . import ALLERGY_MAP
 KST = ZoneInfo("Asia/Seoul")
 
 ALLERGY_REGEX = re.compile(r"\(([\d.,\s]+)\)")
+
 
 def parse_timetable(api_data: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """
@@ -69,10 +71,12 @@ def parse_timetable(api_data: list[dict[str, Any]]) -> list[dict[str, Any]]:
             }
 
         # Add lesson
-        schedule_by_date[iso_date]["lessons"].append({
-            "period": period,
-            "subject": subject,
-        })
+        schedule_by_date[iso_date]["lessons"].append(
+            {
+                "period": period,
+                "subject": subject,
+            }
+        )
 
     # Sort lessons by period within each day
     for schedule in schedule_by_date.values():
@@ -82,7 +86,9 @@ def parse_timetable(api_data: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return sorted(schedule_by_date.values(), key=lambda x: x["date"])
 
 
-def parse_school_calendar(api_data: list[dict[str, Any]], user_grade: int | None = None) -> list[dict[str, Any]]:
+def parse_school_calendar(
+    api_data: list[dict[str, Any]], user_grade: int | None = None
+) -> list[dict[str, Any]]:
     """
     Parse NEIS school schedule API data.
 
@@ -98,9 +104,9 @@ def parse_school_calendar(api_data: list[dict[str, Any]], user_grade: int | None
         1: "ONE_GRADE_EVENT_YN",
         2: "TW_GRADE_EVENT_YN",
         3: "THREE_GRADE_EVENT_YN",
-        4: "FR_GRADE_EVENT_YN",      # Elementary only
-        5: "FIV_GRADE_EVENT_YN",     # Elementary only
-        6: "SIX_GRADE_EVENT_YN",     # Elementary only
+        4: "FR_GRADE_EVENT_YN",  # Elementary only
+        5: "FIV_GRADE_EVENT_YN",  # Elementary only
+        6: "SIX_GRADE_EVENT_YN",  # Elementary only
     }
 
     events = []
@@ -128,18 +134,23 @@ def parse_school_calendar(api_data: list[dict[str, Any]], user_grade: int | None
                 applies_to_grades.append(grade)
 
         # Add grade indicator if event is for specific grades that don't include the user
-        if applies_to_grades and user_grade is not None:
-            if user_grade not in applies_to_grades:
-                # Event applies to other specific grades - add label
-                grade_str = ",".join(str(g) for g in sorted(applies_to_grades))
-                summary = f"[{grade_str}] {summary}"
+        if (
+            applies_to_grades
+            and user_grade is not None
+            and user_grade not in applies_to_grades
+        ):
+            # Event applies to other specific grades - add label
+            grade_str = ",".join(str(g) for g in sorted(applies_to_grades))
+            summary = f"[{grade_str}] {summary}"
 
-        events.append({
-            "summary": summary,
-            "start": dt,
-            "end": dt.replace(hour=23, minute=59),
-            "all_day": True,
-        })
+        events.append(
+            {
+                "summary": summary,
+                "start": dt,
+                "end": dt.replace(hour=23, minute=59),
+                "all_day": True,
+            }
+        )
 
     return events
 
@@ -284,11 +295,13 @@ def parse_class_info(api_data: list[dict[str, Any]]) -> list[dict[str, Any]]:
             class_num = int(row.get("CLASS_NM", 1))
             class_name = row.get("DDDEP_NM", "").strip()  # Department name
 
-            classes.append({
-                "grade": grade,
-                "class_num": class_num,
-                "class_name": class_name,
-            })
+            classes.append(
+                {
+                    "grade": grade,
+                    "class_num": class_num,
+                    "class_name": class_name,
+                }
+            )
         except (ValueError, AttributeError):
             continue
 

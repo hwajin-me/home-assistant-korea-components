@@ -139,7 +139,9 @@ async def test_options_override_initial_interval(animal_hass, entry_data, memory
     assert make_coordinator(animal_hass, entry_data, 25).interval_minutes == 25
 
 
-async def test_boot_only_restore_and_reload_forces_fetch(animal_hass, entry_data, group_entry):
+async def test_boot_only_restore_and_reload_forces_fetch(
+    animal_hass, entry_data, group_entry
+):
     entry = group_entry(MagicMock(entry_id="entry", data=entry_data))
     coordinator = MagicMock()
     coordinator.async_restore = AsyncMock()

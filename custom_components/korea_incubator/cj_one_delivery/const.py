@@ -1,6 +1,6 @@
 """Constants for CJ O-NE delivery tracking."""
 
-from ..const import DOMAIN as DOMAIN
+from ..const import DOMAIN as DOMAIN  # noqa: PLC0414 - explicit re-export
 
 CONF_AUTH_CODE = "auth_code"
 CONF_ACCESS_TOKEN = "access_token"

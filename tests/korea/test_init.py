@@ -160,11 +160,14 @@ class TestKoreaIntegrationSetup:
         """Safety Alert delegates to its multi-region lifecycle."""
         with patch(
             "custom_components.korea_incubator.safety_alert.group.setup_group",
-            new_callable=AsyncMock, return_value=True,
+            new_callable=AsyncMock,
+            return_value=True,
         ) as setup:
             result = await async_setup_entry(mock_hass, mock_entry_safety_alert)
             assert result is True
-            setup.assert_awaited_once_with(mock_hass, mock_entry_safety_alert, PLATFORM_MAP["safety_alert"])
+            setup.assert_awaited_once_with(
+                mock_hass, mock_entry_safety_alert, PLATFORM_MAP["safety_alert"]
+            )
 
     @pytest.mark.asyncio
     async def test_setup_unknown_service(self, mock_hass):
@@ -196,7 +199,9 @@ class TestKoreaIntegrationSetup:
                 mock_device.async_close_session.assert_called_once()
 
     @pytest.mark.asyncio
-    async def test_setup_kepco_login_false_stops_fetch(self, mock_hass, mock_entry_kepco):
+    async def test_setup_kepco_login_false_stops_fetch(
+        self, mock_hass, mock_entry_kepco
+    ):
         """A rejected login must close the session without fetching usage."""
         with patch(
             "custom_components.korea_incubator.KepcoDevice"
@@ -241,7 +246,10 @@ class TestKoreaIntegrationSetup:
             webhook_id = entry_store["webhook_id"]
             assert isinstance(webhook_id, str) and webhook_id
             assert webhook_id in mock_hass.data.get("webhook", {})
-            entry_store["coordinator"].async_config_entry_first_refresh.assert_not_awaited()
+            entry_store[
+                "coordinator"
+            ].async_config_entry_first_refresh.assert_not_awaited()
+
     @pytest.mark.asyncio
     async def test_setup_kepco_initial_update_failure_retries_later(
         self, mock_hass, mock_entry_kepco

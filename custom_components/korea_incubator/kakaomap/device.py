@@ -1,15 +1,15 @@
 """KakaoMap device for Home Assistant integration."""
 
 from datetime import datetime
-from typing import Dict, Any, Optional
+from typing import Any
 
 import aiohttp
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import UpdateFailed
 
+from ..const import DOMAIN, LOGGER
 from .api import KakaoMapApiClient
 from .exceptions import KakaoMapConnectionError, KakaoMapDataError
-from ..const import DOMAIN, LOGGER
 
 
 class KakaoMapDevice:
@@ -20,8 +20,8 @@ class KakaoMapDevice:
         hass,
         entry_id: str,
         name: str,
-        start_coords: Dict[str, float],
-        end_coords: Dict[str, float],
+        start_coords: dict[str, float],
+        end_coords: dict[str, float],
         session: aiohttp.ClientSession,
         api_key: str | None = None,
         web_cookie: str | None = None,
@@ -115,7 +115,7 @@ class KakaoMapDevice:
             )
             raise UpdateFailed(f"Unexpected error: {err}")
 
-    def _parse_transport_route(self, raw_data: Dict[str, Any]) -> Dict[str, Any]:
+    def _parse_transport_route(self, raw_data: dict[str, Any]) -> dict[str, Any]:
         """Parse and enhance transport route data for sensor consumption."""
         if not raw_data or "in_local" not in raw_data:
             LOGGER.debug(f"[KakaoMap] No valid route data found for {raw_data}")
@@ -198,7 +198,7 @@ class KakaoMapDevice:
             "last_updated": datetime.now().isoformat(),
         }
 
-    def _extract_minutes_from_time(self, time_data: Dict[str, Any]) -> Optional[int]:
+    def _extract_minutes_from_time(self, time_data: dict[str, Any]) -> int | None:
         """Extract minutes from time data."""
         if isinstance(time_data, dict):
             value = time_data.get("value")
@@ -208,7 +208,7 @@ class KakaoMapDevice:
             return round(time_data / 60)
         return None
 
-    def _extract_fare_value(self, fare_data: Dict[str, Any]) -> Optional[int]:
+    def _extract_fare_value(self, fare_data: dict[str, Any]) -> int | None:
         """Extract fare value from fare data."""
         if isinstance(fare_data, dict):
             return fare_data.get("value")
@@ -216,7 +216,7 @@ class KakaoMapDevice:
             return int(fare_data)
         return None
 
-    def _extract_distance_km(self, distance_data: Dict[str, Any]) -> Optional[float]:
+    def _extract_distance_km(self, distance_data: dict[str, Any]) -> float | None:
         """Extract distance in kilometers."""
         if isinstance(distance_data, dict):
             value = distance_data.get("value")
@@ -226,7 +226,7 @@ class KakaoMapDevice:
             return round(distance_data / 1000, 1)
         return None
 
-    def _extract_distance_m(self, distance_data: Dict[str, Any]) -> Optional[int]:
+    def _extract_distance_m(self, distance_data: dict[str, Any]) -> int | None:
         """Extract distance in meters."""
         if isinstance(distance_data, dict):
             return distance_data.get("value")
@@ -234,7 +234,7 @@ class KakaoMapDevice:
             return int(distance_data)
         return None
 
-    def _get_first_departure_info(self, route: Dict[str, Any]) -> Optional[str]:
+    def _get_first_departure_info(self, route: dict[str, Any]) -> str | None:
         """Get first departure information from route."""
         summaries = route.get("summaries", [])
         if summaries:
@@ -245,7 +245,7 @@ class KakaoMapDevice:
                     return f"{vehicle.get('name', '')} ({summary.get('startLocation', {}).get('name', '')})"
         return None
 
-    def _get_next_departure_info(self, route: Dict[str, Any]) -> Optional[str]:
+    def _get_next_departure_info(self, route: dict[str, Any]) -> str | None:
         """Get next departure information from route."""
         summaries = route.get("summaries", [])
         if summaries:
@@ -281,7 +281,7 @@ class KakaoMapDevice:
 
         return summary
 
-    def _extract_real_time_info(self, routes) -> Dict[str, Any]:
+    def _extract_real_time_info(self, routes) -> dict[str, Any]:
         """Extract real-time transportation information."""
         subway_delays = []
         bus_arrivals = []
@@ -318,7 +318,7 @@ class KakaoMapDevice:
 
     async def async_get_address_from_coordinates(
         self, x: float, y: float
-    ) -> Optional[str]:
+    ) -> str | None:
         """Get address from coordinates (can be called externally)."""
         try:
             address_data = await self.api_client.async_coordinate_to_address(x, y)
@@ -329,7 +329,7 @@ class KakaoMapDevice:
 
     async def async_get_route_between_coordinates(
         self, start_x: float, start_y: float, end_x: float, end_y: float
-    ) -> Optional[Dict[str, Any]]:
+    ) -> dict[str, Any] | None:
         """Get route between coordinates (can be called externally)."""
         try:
             route_data = await self.api_client.async_get_public_transport_route(

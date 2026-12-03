@@ -19,11 +19,12 @@ jobs:
         - name: "Set up Python"
           uses: actions/setup-python@v7.0.0
           with:
-            python-version: "3.12"
-            cache: "pip"
+            python-version: "3.13"
 
-        - name: "Install requirements"
-          run: python3 -m pip install -r requirements.txt
+        # Lint needs only ruff; installing the HA runtime requirements here
+        # failed dependency resolution and never reached the lint step.
+        - name: "Install ruff"
+          run: python3 -m pip install "ruff==0.17.5"
 
         - name: "Lint"
           run: python3 -m ruff check .

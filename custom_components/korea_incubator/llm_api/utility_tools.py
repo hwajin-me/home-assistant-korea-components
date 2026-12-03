@@ -1,4 +1,5 @@
 """Utility-bill LLM tools: KEPCO electricity, GasApp gas, Arisu water."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -12,9 +13,9 @@ from ..utils import get_value_from_path
 from .base_tool import BaseKRTool
 from .render import svg_card
 
-_KEPCO_ACCENT = "#eab308"   # amber
-_GAS_ACCENT = "#ef4444"     # red
-_WATER_ACCENT = "#06b6d4"   # cyan
+_KEPCO_ACCENT = "#eab308"  # amber
+_GAS_ACCENT = "#ef4444"  # red
+_WATER_ACCENT = "#06b6d4"  # cyan
 
 
 def _fmt_krw(v: Any) -> str | None:

@@ -1,16 +1,16 @@
 """Test KakaoMap device with both mock and real scenarios."""
 
-import pytest
+from unittest.mock import AsyncMock
+
 import aiohttp
-from unittest.mock import AsyncMock, MagicMock
-from datetime import datetime
+import pytest
+from homeassistant.helpers.update_coordinator import UpdateFailed
 
 from custom_components.korea_incubator.kakaomap.device import KakaoMapDevice
 from custom_components.korea_incubator.kakaomap.exceptions import (
     KakaoMapConnectionError,
     KakaoMapDataError,
 )
-from homeassistant.helpers.update_coordinator import UpdateFailed
 
 
 class TestKakaoMapDeviceMock:

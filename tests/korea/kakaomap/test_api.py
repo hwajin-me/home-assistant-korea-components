@@ -1,8 +1,9 @@
 """Test KakaoMap API client with both mock and real API calls."""
 
-import pytest
-import aiohttp
 from unittest.mock import AsyncMock
+
+import aiohttp
+import pytest
 
 from custom_components.korea_incubator.kakaomap.api import KakaoMapApiClient
 from custom_components.korea_incubator.kakaomap.exceptions import (
@@ -97,9 +98,7 @@ class TestKakaoMapApiMock:
         call_args = mock_session.get.call_args
         assert call_args[0][0] == "https://dapi.kakao.com/v2/routing/publictraffic"
         assert call_args[1]["params"]["start_x"] == "515290"
-        assert call_args[1]["headers"]["Authorization"] == (
-            "KakaoAK test-rest-api-key"
-        )
+        assert call_args[1]["headers"]["Authorization"] == ("KakaoAK test-rest-api-key")
 
     def test_normalize_official_route_response(self, api_client):
         """Test conversion of the official Kakao routing response."""

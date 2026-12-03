@@ -1,10 +1,13 @@
 """Disaster message coordinator - resilient to intermittent SSL errors."""
+
 from __future__ import annotations
+
 import logging
 from datetime import timedelta
 from typing import Any
 
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+
 from . import DISASTER_SCAN_INTERVAL
 from .api import DisasterApiError, DisasterDailyLimitError, fetch_disaster_messages
 
@@ -48,8 +51,12 @@ def _matches_region(area: str, region_filter: str) -> bool:
 
 class DisasterCoordinator(DataUpdateCoordinator[list[dict[str, Any]] | None]):
     def __init__(self, hass, api_key, region_filter=""):
-        super().__init__(hass, _LOGGER, name="disaster",
-                         update_interval=timedelta(seconds=DISASTER_SCAN_INTERVAL))
+        super().__init__(
+            hass,
+            _LOGGER,
+            name="disaster",
+            update_interval=timedelta(seconds=DISASTER_SCAN_INTERVAL),
+        )
         self._api_key = api_key
         self._region_filter = region_filter
         self._consecutive_failures = 0
@@ -83,11 +90,16 @@ class DisasterCoordinator(DataUpdateCoordinator[list[dict[str, Any]] | None]):
             if self._consecutive_failures <= 5:
                 _LOGGER.warning(
                     "Disaster API transient error (%d/5): %s",
-                    self._consecutive_failures, err)
+                    self._consecutive_failures,
+                    err,
+                )
                 return self.data if self.data is not None else []
             raise UpdateFailed(f"Disaster API error: {err}") from err
 
         if self._region_filter:
-            return [m for m in all_msgs
-                    if _matches_region(m.get("area") or "", self._region_filter)]
+            return [
+                m
+                for m in all_msgs
+                if _matches_region(m.get("area") or "", self._region_filter)
+            ]
         return all_msgs

@@ -85,12 +85,18 @@ async def animal_hass():
 @pytest.fixture
 def group_entry():
     """Prepare an already-migrated entry for runtime-only tests."""
+
     def prepare(entry):
         data = dict(entry.data)
-        entry.data = {**data, "medical_group": True, "facilities": {
-            entry.entry_id: {"data": data, "options": {}, "unique_id": None}
-        }}
+        entry.data = {
+            **data,
+            "medical_group": True,
+            "facilities": {
+                entry.entry_id: {"data": data, "options": {}, "unique_id": None}
+            },
+        }
         return entry
+
     return prepare
 
 

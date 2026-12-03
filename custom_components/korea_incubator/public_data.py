@@ -14,7 +14,6 @@ from .const import (
     ENTRY_WEATHER,
 )
 
-
 # Only these services use a service key issued through data.go.kr.  Keep
 # service-specific credentials (for example NEIS and safetydata.go.kr) out of
 # this list even though their setup form may also call the field ``api_key``.

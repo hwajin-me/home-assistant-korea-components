@@ -1,9 +1,11 @@
 import unittest
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock
+
+import aiohttp
 from Crypto.Cipher import PKCS1_v1_5
 from Crypto.PublicKey import RSA
+
 from custom_components.korea_incubator.kepco.api import KepcoApiClient
-import aiohttp
 
 
 class TestKepcoRSAEncryption(unittest.TestCase):
@@ -90,11 +92,10 @@ class TestKepcoRSAEncryption(unittest.TestCase):
         """잘못된 키 매개변수로 암호화 테스트"""
         # Given
         invalid_modulus = "invalid_hex"
-        valid_exponent = "10001"
 
         # When & Then
         with self.assertRaises(ValueError):
-            modulus_int = int(invalid_modulus, 16)
+            int(invalid_modulus, 16)
 
     def test_encryption_with_empty_credentials(self):
         """빈 인증 정보로 암호화 테스트"""

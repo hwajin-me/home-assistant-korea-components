@@ -1,9 +1,11 @@
 """Test GoodsFlow device with both mock and real scenarios."""
 
-import pytest
-import aiohttp
-from unittest.mock import AsyncMock, MagicMock
 from datetime import datetime
+from unittest.mock import AsyncMock
+
+import aiohttp
+import pytest
+from homeassistant.helpers.update_coordinator import UpdateFailed
 
 from custom_components.korea_incubator.goodsflow.device import GoodsFlowDevice
 from custom_components.korea_incubator.goodsflow.exceptions import (
@@ -11,7 +13,6 @@ from custom_components.korea_incubator.goodsflow.exceptions import (
     GoodsFlowConnectionError,
     GoodsFlowDataError,
 )
-from homeassistant.helpers.update_coordinator import UpdateFailed
 
 
 class TestGoodsFlowDeviceMock:
@@ -21,6 +22,7 @@ class TestGoodsFlowDeviceMock:
     def mock_api_client(self):
         """Create mock API client."""
         from custom_components.korea_incubator.goodsflow.api import GoodsFlowApiClient
+
         return AsyncMock(spec=GoodsFlowApiClient)
 
     @pytest.fixture

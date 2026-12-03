@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 
 from ..const import DOMAIN
 from .device import SafetyAlertDevice
@@ -25,8 +26,11 @@ def _expected_entity_unique_ids(device: SafetyAlertDevice) -> set[str]:
 
 
 def migrate_region_unique_ids(
-    hass: HomeAssistant, entry: ConfigEntry, device: SafetyAlertDevice,
-    *, unassigned_only: bool = False,
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    device: SafetyAlertDevice,
+    *,
+    unassigned_only: bool = False,
 ) -> None:
     """Reconcile obsolete Safety Alert entities on every setup.
 
@@ -63,7 +67,10 @@ def migrate_region_unique_ids(
 
         if unique_id.startswith(legacy_prefix) and new_prefix != legacy_prefix:
             new_unique_id = new_prefix + unique_id[len(legacy_prefix) :]
-            if new_unique_id in expected_unique_ids and new_unique_id not in existing_unique_ids:
+            if (
+                new_unique_id in expected_unique_ids
+                and new_unique_id not in existing_unique_ids
+            ):
                 entity_registry.async_update_entity(
                     entity_entry.entity_id,
                     new_unique_id=new_unique_id,

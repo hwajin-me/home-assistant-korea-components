@@ -1,18 +1,28 @@
 """AirKorea actions - living index forecast with region selection."""
+
 from __future__ import annotations
+
 import logging
-import voluptuous as vol
+
 import aiohttp
-from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
+import voluptuous as vol
+from homeassistant.core import (
+    HomeAssistant,
+    ServiceCall,
+    ServiceResponse,
+    SupportsResponse,
+)
+
 from ..const import DOMAIN
-from .api import fetch_uv_index, fetch_air_stagnation
 from . import SIDO_AREA_CODE
+from .api import fetch_air_stagnation, fetch_uv_index
 
 _LOGGER = logging.getLogger(__name__)
 
 
-def async_register_airkorea_services(hass: HomeAssistant, api_key: str,
-                                      living_key: str, sido: str) -> None:
+def async_register_airkorea_services(
+    hass: HomeAssistant, api_key: str, living_key: str, sido: str
+) -> None:
     default_area = SIDO_AREA_CODE.get(sido, "1100000000")
 
     async def handle_living_forecast(call: ServiceCall) -> ServiceResponse:
@@ -42,15 +52,21 @@ def async_register_airkorea_services(hass: HomeAssistant, api_key: str,
                         continue
                     if index_type == "uv":
                         from . import UV_GRADES
+
                         grade = next((g for t, g in UV_GRADES if value < t), "위험")
                     else:
                         from . import STAG_GRADES
-                        grade = next((g for t, g in STAG_GRADES if value <= t), "매우높음")
-                    forecasts.append({
-                        "hour_offset": hour,
-                        "value": value,
-                        "grade": grade,
-                    })
+
+                        grade = next(
+                            (g for t, g in STAG_GRADES if value <= t), "매우높음"
+                        )
+                    forecasts.append(
+                        {
+                            "hour_offset": hour,
+                            "value": value,
+                            "grade": grade,
+                        }
+                    )
 
         region_name = region or sido
         return {
@@ -63,11 +79,16 @@ def async_register_airkorea_services(hass: HomeAssistant, api_key: str,
 
     if not hass.services.has_service(DOMAIN, "get_living_index_forecast"):
         hass.services.async_register(
-            DOMAIN, "get_living_index_forecast", handle_living_forecast,
-            schema=vol.Schema({
-                vol.Required("index_type", default="uv"): vol.In(
-                    {"uv": "자외선지수", "stagnation": "대기정체지수"}),
-                vol.Optional("region", default=""): str,
-            }),
+            DOMAIN,
+            "get_living_index_forecast",
+            handle_living_forecast,
+            schema=vol.Schema(
+                {
+                    vol.Required("index_type", default="uv"): vol.In(
+                        {"uv": "자외선지수", "stagnation": "대기정체지수"}
+                    ),
+                    vol.Optional("region", default=""): str,
+                }
+            ),
             supports_response=SupportsResponse.ONLY,
         )

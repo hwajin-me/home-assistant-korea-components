@@ -1,16 +1,16 @@
 from __future__ import annotations
 
 from datetime import timedelta
-from typing import Dict, Any, Union
+from typing import Any
 
 import aiohttp
 import curl_cffi
+import voluptuous as vol
+from homeassistant.components import persistent_notification
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME, Platform
 from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
 from homeassistant.exceptions import ConfigEntryNotReady
-from homeassistant.components import persistent_notification
-import voluptuous as vol
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
@@ -18,48 +18,47 @@ from .arisu.device import ArisuDevice
 from .arisu.exceptions import ArisuAuthError
 from .const import (
     DOMAIN,
-    LOGGER,
-    PLATFORMS,
-    ENTRY_WEATHER,
-    ENTRY_TRANSIT,
-    ENTRY_FUEL,
-    ENTRY_SCHOOL,
-    ENTRY_DISASTER,
-    ENTRY_SAFETY_ALERT,
-    ENTRY_KEPCO,
-    ENTRY_GASAPP,
-    ENTRY_ARISU,
-    ENTRY_PHARMACY,
     ENTRY_AIRKOREA,
-    ENTRY_KMA_WEATHER,
+    ENTRY_ANIMAL_MEDICAL,
+    ENTRY_ARISU,
+    ENTRY_CJ_ONE_DELIVERY,
+    ENTRY_DH_LOTTERY,
+    ENTRY_DISASTER,
     ENTRY_EARTHQUAKE,
+    ENTRY_FUEL,
+    ENTRY_GASAPP,
     ENTRY_GOODSFLOW,
     ENTRY_KAKAOMAP,
-    ENTRY_CJ_ONE_DELIVERY,
-    ENTRY_ANIMAL_MEDICAL,
-    ENTRY_DH_LOTTERY,
+    ENTRY_KEPCO,
+    ENTRY_KMA_WEATHER,
+    ENTRY_PHARMACY,
+    ENTRY_SAFETY_ALERT,
+    ENTRY_SCHOOL,
+    ENTRY_TRANSIT,
+    ENTRY_WEATHER,
+    LOGGER,
+    PLATFORMS,
 )
-from .llm_api import async_cleanup_llm_api, async_setup_llm_api
 from .gasapp.device import GasAppDevice
 from .gasapp.exceptions import GasAppAuthError
 from .goodsflow.device import GoodsFlowDevice
 from .goodsflow.exceptions import GoodsFlowAuthError
 from .kakaomap.device import KakaoMapDevice
 from .kakaomap.exceptions import KakaoMapConnectionError, KakaoMapDataError
-from .kepco.api import KepcoApiClient
 from .kepco.device import KepcoDevice
 from .kepco.exceptions import KepcoAuthError
+from .llm_api import async_cleanup_llm_api, async_setup_llm_api
 from .safety_alert.device import SafetyAlertDevice
 
 # Device type union for type hints
-DeviceType = Union[
-    KepcoDevice,
-    GasAppDevice,
-    SafetyAlertDevice,
-    GoodsFlowDevice,
-    ArisuDevice,
-    KakaoMapDevice,
-]
+DeviceType = (
+    KepcoDevice
+    | GasAppDevice
+    | SafetyAlertDevice
+    | GoodsFlowDevice
+    | ArisuDevice
+    | KakaoMapDevice
+)
 
 PLATFORM_MAP = {
     ENTRY_WEATHER: [Platform.EVENT, Platform.CALENDAR, Platform.BINARY_SENSOR],
@@ -94,10 +93,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     if service == ENTRY_SAFETY_ALERT:
         from .safety_alert.group import setup_group
+
         return await setup_group(hass, entry, PLATFORM_MAP[service])
 
     if service == ENTRY_ANIMAL_MEDICAL:
         from .animal_medical.group import setup
+
         return await setup(hass, entry, PLATFORM_MAP[service])
 
     device: DeviceType = None
@@ -147,7 +148,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             LOGGER.error(f"Error during initial data fetch for KEPCO: {err}")
             await device.async_close_session()
             return False
-        async def async_update_data() -> Dict[str, Any]:
+
+        async def async_update_data() -> dict[str, Any]:
             try:
                 await device.async_update()
                 return device.data
@@ -180,7 +182,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             await device.async_close_session()
             return False
 
-        async def async_update_data() -> Dict[str, Any]:
+        async def async_update_data() -> dict[str, Any]:
             try:
                 await device.async_update()
                 return device.data
@@ -191,11 +193,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                     f"Error communicating with GasApp API: {err}"
                 ) from err
 
-
     elif service == "goodsflow":
         update_interval = timedelta(minutes=15)
         device = GoodsFlowDevice(
-            hass, entry.entry_id, entry.data.get("token"), aiohttp.ClientSession(),
+            hass,
+            entry.entry_id,
+            entry.data.get("token"),
+            aiohttp.ClientSession(),
             unique_id=entry.data.get("device_unique_id"),
         )
         try:
@@ -209,7 +213,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             await device.async_close_session()
             return False
 
-        async def async_update_data() -> Dict[str, Any]:
+        async def async_update_data() -> dict[str, Any]:
             try:
                 await device.async_update()
                 return device.data
@@ -242,7 +246,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             await device.async_close_session()
             return False
 
-        async def async_update_data() -> Dict[str, Any]:
+        async def async_update_data() -> dict[str, Any]:
             try:
                 await device.async_update()
                 return device.data
@@ -278,7 +282,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             await device.async_close_session()
             return False
 
-        async def async_update_data() -> Dict[str, Any]:
+        async def async_update_data() -> dict[str, Any]:
             try:
                 await device.async_update()
                 return device.data
@@ -352,9 +356,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         return True
 
     elif service == "transit":
-        from .transit.subway_coordinator import SubwayCoordinator
         from .transit.bus_coordinator import BusCoordinator
         from .transit.services import async_register_services
+        from .transit.subway_coordinator import SubwayCoordinator
 
         seoul_key = entry.data.get("seoul_api_key", "")
         bus_key = entry.data.get("bus_api_key", "")
@@ -435,15 +439,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     elif service == "pharmacy":
         from .animal_medical.services import group_title, register_medical_action
+
         if entry.title != group_title(entry.data):
             hass.config_entries.async_update_entry(entry, title=group_title(entry.data))
+        from homeassistant.exceptions import ConfigEntryError
+
         from .pharmacy.coordinator import PharmacyCoordinator
         from .pharmacy.services import async_register_pharmacy_service
-        from homeassistant.exceptions import ConfigEntryError
 
         api_key = entry.data["api_key"]
         if not entry.data.get("hpid"):
-            raise ConfigEntryError(translation_domain=DOMAIN, translation_key="pharmacy_selection_required")
+            raise ConfigEntryError(
+                translation_domain=DOMAIN, translation_key="pharmacy_selection_required"
+            )
         c = PharmacyCoordinator(hass, dict(entry.data), config_entry=entry)
         startup_entries = hass.data.setdefault(f"{DOMAIN}_animal_started", set())
         restore = not hass.is_running and entry.entry_id not in startup_entries
@@ -453,6 +461,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         await c.async_config_entry_first_refresh()
         entry.async_on_unload(entry.add_update_listener(_async_animal_options_updated))
         from .pharmacy.migration import remove_legacy_count
+
         remove_legacy_count(hass, entry)
         store = {"coordinator": c}
         hass.data.setdefault(DOMAIN, {})
@@ -464,7 +473,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         async_register_pharmacy_service(hass, api_key, entry.entry_id)
         register_medical_action(hass, entry, c)
         return True
-
 
     elif service == ENTRY_DH_LOTTERY:
         from .lottery import LotteryClient, LotteryCoordinator, LotteryError
@@ -483,9 +491,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             await client.close()
             raise
         hass.data.setdefault(DOMAIN, {})
-        hass.data[DOMAIN][entry.entry_id] = {"coordinator": coordinator, "device": client}
+        hass.data[DOMAIN][entry.entry_id] = {
+            "coordinator": coordinator,
+            "device": client,
+        }
         await _async_setup_lottery_services(hass)
-        await hass.config_entries.async_forward_entry_setups(entry, PLATFORM_MAP[service])
+        await hass.config_entries.async_forward_entry_setups(
+            entry, PLATFORM_MAP[service]
+        )
         return True
 
     elif service == "airkorea":
@@ -581,7 +594,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.data[DOMAIN][entry.entry_id]["webhook_id"] = webhook_id
 
     if service == ENTRY_KAKAOMAP:
-        entry.async_on_unload(entry.add_update_listener(_async_kakaomap_options_updated))
+        entry.async_on_unload(
+            entry.add_update_listener(_async_kakaomap_options_updated)
+        )
 
     # Fetch initial data so we have data when entities are added
     if kepco_degraded:
@@ -613,11 +628,13 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         async_cleanup_llm_api(store.get("unregister_llm"))
         if service in (ENTRY_ANIMAL_MEDICAL, "pharmacy"):
             from .animal_medical.services import unregister_medical_action
+
             for key in store.get("facilities", {}):
                 unregister_medical_action(hass, key)
             unregister_medical_action(hass, entry.entry_id)
         if service == "pharmacy":
             from .pharmacy.services import async_unregister_pharmacy_service
+
             async_unregister_pharmacy_service(hass, entry.entry_id)
         if service == "kepco":
             from .kepco.services import (
@@ -627,7 +644,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
             async_unregister_kepco_services(hass, entry.entry_id)
             async_unregister_kepco_webhook(hass, store.get("webhook_id"))
-        data: Dict[str, Any] = hass.data[DOMAIN].pop(entry.entry_id)
+        data: dict[str, Any] = hass.data[DOMAIN].pop(entry.entry_id)
         # Close the device session
         if device := data.get("device"):
             await device.async_close_session()
@@ -643,9 +660,13 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
         from homeassistant.helpers.storage import Store
 
         for key in entry.data.get("facilities", {}):
-            await Store(hass, 1, f"{DOMAIN}.{entry.data['service']}.{key}").async_remove()
+            await Store(
+                hass, 1, f"{DOMAIN}.{entry.data['service']}.{key}"
+            ).async_remove()
 
-        await Store(hass, 1, f"{DOMAIN}.{entry.data['service']}.{entry.entry_id}").async_remove()
+        await Store(
+            hass, 1, f"{DOMAIN}.{entry.data['service']}.{entry.entry_id}"
+        ).async_remove()
         hass.data.get(f"{DOMAIN}_animal_started", set()).discard(entry.entry_id)
 
 
@@ -653,14 +674,18 @@ async def async_remove_config_entry_device(hass, config_entry, device_entry) -> 
     """Allow removing an individual alert region from the flat device list."""
     if config_entry.data.get("medical_group"):
         from .animal_medical.group import remove_device
+
         return remove_device(hass, config_entry, device_entry)
     if config_entry.data.get("service") == ENTRY_SAFETY_ALERT:
         from .safety_alert.group import remove_region_device
+
         return remove_region_device(hass, config_entry, device_entry)
     return False
 
 
-async def _async_animal_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
+async def _async_animal_options_updated(
+    hass: HomeAssistant, entry: ConfigEntry
+) -> None:
     """A settings update always reloads and fetches fresh API data."""
     await hass.config_entries.async_reload(entry.entry_id)
 
@@ -714,18 +739,27 @@ async def _async_setup_lottery_services(hass: HomeAssistant) -> None:
             coordinator = await _find(call)
             tickets = await coordinator.client.buy_pension_auto(call.data["games"])
             await coordinator.async_request_refresh()
-            message = "\n".join(f"{ticket['round']}회 {ticket['group']}조 {ticket['number']}" for ticket in tickets)
+            message = "\n".join(
+                f"{ticket['round']}회 {ticket['group']}조 {ticket['number']}"
+                for ticket in tickets
+            )
             if len(tickets) < call.data["games"]:
                 message = f"요청 {call.data['games']}게임 중 {len(tickets)}게임 구매 확인\n{message}"
-            persistent_notification.async_create(hass, message, "연금복권 720+ 자동 구매", call.context.id)
+            persistent_notification.async_create(
+                hass, message, "연금복권 720+ 자동 구매", call.context.id
+            )
             return {"result": "success", "tickets": tickets}
         except Exception as err:
             if coordinator is not None:
                 try:
                     await coordinator.async_request_refresh()
                 except Exception:
-                    LOGGER.warning("연금복권 구매 실패 후 구매내역 새로고침에 실패했습니다.")
-            persistent_notification.async_create(hass, str(err), "연금복권 720+ 구매 실패", call.context.id)
+                    LOGGER.warning(
+                        "연금복권 구매 실패 후 구매내역 새로고침에 실패했습니다."
+                    )
+            persistent_notification.async_create(
+                hass, str(err), "연금복권 720+ 구매 실패", call.context.id
+            )
             return {"result": "fail", "message": str(err)}
 
     async def buy_lotto(call: ServiceCall) -> dict:
@@ -734,10 +768,14 @@ async def _async_setup_lottery_services(hass: HomeAssistant) -> None:
             result = await coordinator.client.buy_lotto_645_auto(call.data["games"])
             await coordinator.async_request_refresh()
             games = result.get("arrGameChoiceNum", [])
-            persistent_notification.async_create(hass, "\n".join(games), "로또 6/45 자동 구매", call.context.id)
+            persistent_notification.async_create(
+                hass, "\n".join(games), "로또 6/45 자동 구매", call.context.id
+            )
             return {"result": "success", "value": result}
         except Exception as err:
-            persistent_notification.async_create(hass, str(err), "로또 6/45 구매 실패", call.context.id)
+            persistent_notification.async_create(
+                hass, str(err), "로또 6/45 구매 실패", call.context.id
+            )
             return {"result": "fail", "message": str(err)}
 
     async def pension_history(call: ServiceCall) -> dict:
@@ -768,50 +806,93 @@ async def _async_setup_lottery_services(hass: HomeAssistant) -> None:
         )
         return {"records": records}
 
-    hass.services.async_register(DOMAIN, "refresh_dh_lottery", refresh, schema=vol.Schema({vol.Required("entity_id"): str}))
     hass.services.async_register(
-        DOMAIN, "buy_pension_720_auto", buy_pension,
-        schema=vol.Schema({vol.Required("entity_id"): str, vol.Optional("games", default=5): vol.All(vol.Coerce(int), vol.Range(min=1, max=5))}),
-        supports_response=SupportsResponse.ONLY,
+        DOMAIN,
+        "refresh_dh_lottery",
+        refresh,
+        schema=vol.Schema({vol.Required("entity_id"): str}),
     )
     hass.services.async_register(
-        DOMAIN, "buy_lotto_645_auto", buy_lotto,
-        schema=vol.Schema({vol.Required("entity_id"): str, vol.Optional("games", default=5): vol.All(vol.Coerce(int), vol.Range(min=1, max=5))}),
-        supports_response=SupportsResponse.ONLY,
-    )
-    history_schema = vol.Schema(
-        {
-            vol.Required("entity_id"): str,
-            vol.Optional("days", default=365): vol.All(vol.Coerce(int), vol.Range(min=1, max=3650)),
-            vol.Optional("wins_only", default=False): vol.Coerce(bool),
-        }
-    )
-    hass.services.async_register(
-        DOMAIN, "get_pension_720_history", pension_history,
-        schema=history_schema, supports_response=SupportsResponse.ONLY,
-    )
-    hass.services.async_register(
-        DOMAIN, "get_pension_720_high_prizes", pension_high_prizes,
+        DOMAIN,
+        "buy_pension_720_auto",
+        buy_pension,
         schema=vol.Schema(
             {
                 vol.Required("entity_id"): str,
-                vol.Optional("days", default=365): vol.All(vol.Coerce(int), vol.Range(min=1, max=3650)),
-                vol.Optional("minimum_prize", default=5_000_000): vol.All(vol.Coerce(int), vol.Range(min=1)),
+                vol.Optional("games", default=5): vol.All(
+                    vol.Coerce(int), vol.Range(min=1, max=5)
+                ),
             }
         ),
         supports_response=SupportsResponse.ONLY,
     )
     hass.services.async_register(
-        DOMAIN, "get_lotto_645_history", lotto_history,
-        schema=history_schema, supports_response=SupportsResponse.ONLY,
-    )
-    hass.services.async_register(
-        DOMAIN, "get_lotto_645_high_prizes", lotto_high_prizes,
+        DOMAIN,
+        "buy_lotto_645_auto",
+        buy_lotto,
         schema=vol.Schema(
             {
                 vol.Required("entity_id"): str,
-                vol.Optional("days", default=365): vol.All(vol.Coerce(int), vol.Range(min=1, max=3650)),
-                vol.Optional("minimum_prize", default=5_000_000): vol.All(vol.Coerce(int), vol.Range(min=1)),
+                vol.Optional("games", default=5): vol.All(
+                    vol.Coerce(int), vol.Range(min=1, max=5)
+                ),
+            }
+        ),
+        supports_response=SupportsResponse.ONLY,
+    )
+    history_schema = vol.Schema(
+        {
+            vol.Required("entity_id"): str,
+            vol.Optional("days", default=365): vol.All(
+                vol.Coerce(int), vol.Range(min=1, max=3650)
+            ),
+            vol.Optional("wins_only", default=False): vol.Coerce(bool),
+        }
+    )
+    hass.services.async_register(
+        DOMAIN,
+        "get_pension_720_history",
+        pension_history,
+        schema=history_schema,
+        supports_response=SupportsResponse.ONLY,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        "get_pension_720_high_prizes",
+        pension_high_prizes,
+        schema=vol.Schema(
+            {
+                vol.Required("entity_id"): str,
+                vol.Optional("days", default=365): vol.All(
+                    vol.Coerce(int), vol.Range(min=1, max=3650)
+                ),
+                vol.Optional("minimum_prize", default=5_000_000): vol.All(
+                    vol.Coerce(int), vol.Range(min=1)
+                ),
+            }
+        ),
+        supports_response=SupportsResponse.ONLY,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        "get_lotto_645_history",
+        lotto_history,
+        schema=history_schema,
+        supports_response=SupportsResponse.ONLY,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        "get_lotto_645_high_prizes",
+        lotto_high_prizes,
+        schema=vol.Schema(
+            {
+                vol.Required("entity_id"): str,
+                vol.Optional("days", default=365): vol.All(
+                    vol.Coerce(int), vol.Range(min=1, max=3650)
+                ),
+                vol.Optional("minimum_prize", default=5_000_000): vol.All(
+                    vol.Coerce(int), vol.Range(min=1)
+                ),
             }
         ),
         supports_response=SupportsResponse.ONLY,

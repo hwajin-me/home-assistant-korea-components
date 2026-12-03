@@ -1,4 +1,5 @@
 """Constants for kr_public_data LLM API tools."""
+
 from __future__ import annotations
 
 from ..const import (
@@ -102,8 +103,7 @@ API_PROMPTS: dict[str, str] = {
         "electricity usage and current bill from KEPCO."
     ),
     ENTRY_GASAPP: (
-        "Use get_gas_bill to report the most recent city-gas usage and "
-        "billing amount."
+        "Use get_gas_bill to report the most recent city-gas usage and billing amount."
     ),
     ENTRY_ARISU: (
         "Use get_water_bill to report the most recent Arisu water usage "

@@ -45,9 +45,19 @@ _LOGIN_REJECTED = frozenset({"NO"})
 _WS_COOKIE_MAX_AGE = 300  # seconds; refreshed proactively
 _IMPERSONATE = "chrome120"
 
-_SKIP_DECODE_KEYS = frozenset({
-    "ingestUrl", "lic", "lhk", "lek", "sid", "pqk", "pqx", "ev", "mds",
-})
+_SKIP_DECODE_KEYS = frozenset(
+    {
+        "ingestUrl",
+        "lic",
+        "lhk",
+        "lek",
+        "sid",
+        "pqk",
+        "pqx",
+        "ev",
+        "mds",
+    }
+)
 
 
 # ── config extraction & decoding ────────────────────────────────────────
@@ -415,13 +425,9 @@ def _rotate_endpoint(
     nonce = os.urandom(16)
     ts_ms = int(time.time() * 1000) + ts_skew_ms
     ts_bytes = ts_ms.to_bytes(8, "big")
-    hash16 = blake3(
-        path.encode() + nonce + ts_bytes, key=keys["ep_rot"]
-    )[:8].hex()
+    hash16 = blake3(path.encode() + nonce + ts_bytes, key=keys["ep_rot"])[:8].hex()
     iv = os.urandom(12)
-    ct = AESGCM(keys["ep_rot_path"]).encrypt(
-        iv, (path + search).encode("utf-8"), None
-    )
+    ct = AESGCM(keys["ep_rot_path"]).encrypt(iv, (path + search).encode("utf-8"), None)
     rot_hdr = _b64u(iv + ct)
     rot_url = (
         f"{parsed.scheme}://{parsed.netloc}/~{cfg['ep']}/{hash16}"
@@ -443,7 +449,9 @@ def _encrypt_body(
         },
         separators=(",", ":"),
     )
-    return _custom_b64_encode(envelope.encode("utf-8"), cfg["_a"], bytes.fromhex(cfg["_m"]))
+    return _custom_b64_encode(
+        envelope.encode("utf-8"), cfg["_a"], bytes.fromhex(cfg["_m"])
+    )
 
 
 def _decrypt_response(
@@ -459,6 +467,7 @@ def _decrypt_response(
 
 def _b64u(data: bytes) -> str:
     return base64.urlsafe_b64encode(data).decode("ascii").rstrip("=")
+
 
 def _is_session_expired_response(data: Any, expected_key: str) -> bool:
     """Detect KEPCO online HTTP-200 error payloads returned after session expiry.
@@ -530,7 +539,7 @@ class KepcoOnlineClient:
             if callable(delete):
                 for name in names:
                     delete(name, domain=HOST)
-        except Exception:  # noqa: BLE001 - best-effort cookie cleanup
+        except Exception:
             LOGGER.debug("KEPCO online WebSuit cookie cleanup failed")
 
     def _reset_session(self, *, clear_auth: bool = False) -> None:
@@ -587,13 +596,9 @@ class KepcoOnlineClient:
             impersonate=_IMPERSONATE,
         )
         if rp.status_code in (401, 403):
-            raise KepcoAuthError(
-                f"KEPCO online PoW rejected (HTTP {rp.status_code})"
-            )
+            raise KepcoAuthError(f"KEPCO online PoW rejected (HTTP {rp.status_code})")
         if rp.status_code != 200:
-            raise KepcoApiError(
-                f"KEPCO online PoW returned HTTP {rp.status_code}"
-            )
+            raise KepcoApiError(f"KEPCO online PoW returned HTTP {rp.status_code}")
 
         if ws_time:
             self._ts_skew = ws_time - t_fetch_ms
@@ -617,6 +622,7 @@ class KepcoOnlineClient:
         elif time.monotonic() - self._cookie_set_at > _WS_COOKIE_MAX_AGE:
             self._reset_session()
             await self._bootstrap()
+
     # ── helpers that forward to module-level impl ──────────────────────
 
     def _build_ws_token_method(self, url: str) -> str:
@@ -804,5 +810,7 @@ class KepcoOnlineClient:
             self._reset_session(clear_auth=True)
             if await self.async_login():
                 return await self.async_get_power_planner(_retry=False)
-            raise KepcoAuthError("KEPCO online session expired during powerPlanner fetch")
+            raise KepcoAuthError(
+                "KEPCO online session expired during powerPlanner fetch"
+            )
         return data if isinstance(data, dict) else {}

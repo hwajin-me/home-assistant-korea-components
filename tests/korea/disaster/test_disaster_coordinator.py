@@ -38,9 +38,7 @@ async def test_daily_limit_returns_no_data_instead_of_setup_failure():
     with patch(
         "custom_components.korea_incubator.disaster.coordinator.fetch_disaster_messages",
         AsyncMock(
-            side_effect=DisasterDailyLimitError(
-                "서비스 요청제한횟수 초과", reset_at
-            )
+            side_effect=DisasterDailyLimitError("서비스 요청제한횟수 초과", reset_at)
         ),
     ):
         result = await coordinator._async_update_data()

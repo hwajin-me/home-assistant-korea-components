@@ -1,4 +1,5 @@
 """Earthquake LLM tool."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -53,14 +54,16 @@ class GetRecentEarthquakesTool(BaseKRTool):
                 mag = eq.get("magnitude")
                 if mag is None or mag < min_mag:
                     continue
-            events.append({
-                "datetime": eq.get("datetime"),
-                "magnitude": eq.get("magnitude"),
-                "depth_km": eq.get("depth"),
-                "location": eq.get("location"),
-                "latitude": eq.get("latitude"),
-                "longitude": eq.get("longitude"),
-            })
+            events.append(
+                {
+                    "datetime": eq.get("datetime"),
+                    "magnitude": eq.get("magnitude"),
+                    "depth_km": eq.get("depth"),
+                    "location": eq.get("location"),
+                    "latitude": eq.get("latitude"),
+                    "longitude": eq.get("longitude"),
+                }
+            )
             if len(events) >= limit:
                 break
 

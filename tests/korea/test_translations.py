@@ -3,7 +3,6 @@
 import json
 from pathlib import Path
 
-
 INTEGRATION_DIR = Path(__file__).parents[2] / "custom_components" / "korea_incubator"
 
 

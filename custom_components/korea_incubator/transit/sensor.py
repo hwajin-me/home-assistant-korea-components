@@ -1,12 +1,17 @@
 """Transit sensors - pure TIMESTAMP, no string values."""
+
 from __future__ import annotations
+
 from datetime import datetime, timedelta, timezone
 from typing import Any
+
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+
 from ..const import DOMAIN
 
 KST = timezone(timedelta(hours=9))
+
 
 class SubwayArrivalSensor(CoordinatorEntity, SensorEntity):
     _attr_has_entity_name = True
@@ -18,7 +23,9 @@ class SubwayArrivalSensor(CoordinatorEntity, SensorEntity):
         self._key = f"{direction}_{line_id or ''}"
         self._idx = index
         suffix = "now" if index == 0 else "next"
-        self._attr_unique_id = f"{DOMAIN}_subway_{station}_{direction}_{line_id}_{suffix}"
+        self._attr_unique_id = (
+            f"{DOMAIN}_subway_{station}_{direction}_{line_id}_{suffix}"
+        )
         self._attr_name = "다음 열차" if index == 0 else "다다음 열차"
         self._attr_device_info = device_info
 

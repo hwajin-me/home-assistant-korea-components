@@ -1,9 +1,18 @@
 """Transit services: location search + path search."""
+
 from __future__ import annotations
+
 import logging
-import voluptuous as vol
+
 import aiohttp
-from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
+import voluptuous as vol
+from homeassistant.core import (
+    HomeAssistant,
+    ServiceCall,
+    ServiceResponse,
+    SupportsResponse,
+)
+
 from ..const import DOMAIN
 from .transfer_api import search_location, search_path
 
@@ -30,19 +39,25 @@ def async_register_services(hass: HomeAssistant, api_key: str) -> None:
 
     if not hass.services.has_service(DOMAIN, "search_location"):
         hass.services.async_register(
-            DOMAIN, "search_location", handle_search_location,
+            DOMAIN,
+            "search_location",
+            handle_search_location,
             schema=vol.Schema({vol.Required("keyword"): str}),
             supports_response=SupportsResponse.ONLY,
         )
 
     if not hass.services.has_service(DOMAIN, "search_transit_path"):
         hass.services.async_register(
-            DOMAIN, "search_transit_path", handle_search_path,
-            schema=vol.Schema({
-                vol.Required("start_x"): str,
-                vol.Required("start_y"): str,
-                vol.Required("end_x"): str,
-                vol.Required("end_y"): str,
-            }),
+            DOMAIN,
+            "search_transit_path",
+            handle_search_path,
+            schema=vol.Schema(
+                {
+                    vol.Required("start_x"): str,
+                    vol.Required("start_y"): str,
+                    vol.Required("end_x"): str,
+                    vol.Required("end_y"): str,
+                }
+            ),
             supports_response=SupportsResponse.ONLY,
         )

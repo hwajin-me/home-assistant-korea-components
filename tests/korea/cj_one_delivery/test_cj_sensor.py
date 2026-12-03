@@ -5,6 +5,9 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
+from custom_components.korea_incubator.cj_one_delivery.coordinator import (
+    _event_from_status_change,
+)
 from custom_components.korea_incubator.cj_one_delivery.sensor import (
     CJOneDeliveryCompletedCounterSensor,
     CJOneDeliveryLastEventSensor,
@@ -12,9 +15,6 @@ from custom_components.korea_incubator.cj_one_delivery.sensor import (
     _async_remove_parcel_entity,
     _remove_stale_parcel_entries,
     async_setup_entry,
-)
-from custom_components.korea_incubator.cj_one_delivery.coordinator import (
-    _event_from_status_change,
 )
 
 

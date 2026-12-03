@@ -1,4 +1,5 @@
 """Base tool class for kr_public_data LLM tools."""
+
 from __future__ import annotations
 
 import logging

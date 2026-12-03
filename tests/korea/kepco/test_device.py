@@ -1,16 +1,15 @@
 """Test KEPCO device with both mock and real scenarios."""
 
+from unittest.mock import AsyncMock, MagicMock
+
 import pytest
-import aiohttp
-from unittest.mock import AsyncMock, MagicMock, patch
-from datetime import datetime
+from homeassistant.helpers.update_coordinator import UpdateFailed
 
 from custom_components.korea_incubator.kepco.device import KepcoDevice
 from custom_components.korea_incubator.kepco.exceptions import (
     KepcoApiError,
     KepcoAuthError,
 )
-from homeassistant.helpers.update_coordinator import UpdateFailed
 
 
 class TestKepcoDeviceMock:
@@ -25,6 +24,7 @@ class TestKepcoDeviceMock:
     async def kepco_device(self, mock_hass, mock_session, mock_api_client):
         """Create KEPCO device with mocked dependencies."""
         from curl_cffi import AsyncSession
+
         session = MagicMock(spec=AsyncSession)
         session.close = AsyncMock()
         device = KepcoDevice(
@@ -197,7 +197,9 @@ class TestKepcoDeviceIntegration:
 
     def test_device_data_structure(self, mock_hass, mock_session, kepco_mock_response):
         """Test device data structure integrity."""
-        kepco_device = KepcoDevice(mock_hass, "test_entry", "test_user", "test_password", mock_session)
+        kepco_device = KepcoDevice(
+            mock_hass, "test_entry", "test_user", "test_password", mock_session
+        )
         kepco_device.data = kepco_mock_response
 
         # Test data structure

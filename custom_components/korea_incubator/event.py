@@ -1,9 +1,10 @@
 """Event platform dispatcher."""
-from .entity_reconfigure import reconcile_entities
+
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+
 from .const import (
     CONF_ENTRY_TYPE,
     DOMAIN,
@@ -13,6 +14,7 @@ from .const import (
     ENTRY_SAFETY_ALERT,
     ENTRY_WEATHER,
 )
+from .entity_reconfigure import reconcile_entities
 
 
 def _migrate_earthquake_unique_id(hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -32,10 +34,10 @@ def _migrate_earthquake_unique_id(hass: HomeAssistant, entry: ConfigEntry) -> No
             break
 
 
-
 @reconcile_entities("event")
-async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry,
-                            async_add_entities: AddEntitiesCallback) -> None:
+async def async_setup_entry(
+    hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
+) -> None:
     etype = entry.data.get(CONF_ENTRY_TYPE)
     store = hass.data[DOMAIN][entry.entry_id]
     entities = []
@@ -43,6 +45,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry,
     if etype == ENTRY_WEATHER:
         from .weather import WARNING_TYPES
         from .weather.event import KMAWeatherEvent
+
         c = store["coordinator"]
         for ac in store["area_codes"]:
             for wc, (wid, wn, icon) in WARNING_TYPES.items():
@@ -50,10 +53,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry,
 
     elif etype == ENTRY_DISASTER:
         from .disaster.sensor import DisasterEvent
+
         entities = [DisasterEvent(store["coordinator"], store.get("region", ""))]
 
     elif etype == ENTRY_SAFETY_ALERT:
         from .safety_alert.sensor import SafetyAlertEvent
+
         for region in store.get("regions", []):
             coord = store["coordinators"].get(region["code"])
             if coord:
@@ -61,6 +66,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry,
 
     elif etype == ENTRY_AIRKOREA:
         from .airkorea.sensor import AirAlertEvent
+
         c = store["coordinator"]
         sido = entry.data.get("sido", "")
         for st in store.get("stations", []):
@@ -68,15 +74,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry,
 
     elif etype == ENTRY_EARTHQUAKE:
         from .earthquake.sensor import EarthquakeEvent
+
         _migrate_earthquake_unique_id(hass, entry)
         c = store["coordinator"]
         lat = entry.data.get("home_latitude", 37.5665)
         lon = entry.data.get("home_longitude", 126.978)
         radius = entry.data.get("radius_km", 200)
         min_mag = entry.data.get("min_magnitude", 3.0)
-        entities = [
-            EarthquakeEvent(c, entry.entry_id, lat, lon, radius, min_mag)
-        ]
+        entities = [EarthquakeEvent(c, entry.entry_id, lat, lon, radius, min_mag)]
 
     if entities:
         async_add_entities(entities)

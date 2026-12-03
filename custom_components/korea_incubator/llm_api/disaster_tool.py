@@ -1,4 +1,5 @@
 """Disaster message (재난문자) LLM tool."""
+
 from __future__ import annotations
 
 from typing import Any
