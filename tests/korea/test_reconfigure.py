@@ -349,3 +349,36 @@ async def test_weather_options_are_saved_and_reloaded(validate):
     flow.hass.config_entries.async_schedule_reload.assert_called_once_with(
         entry.entry_id
     )
+
+
+@pytest.mark.parametrize(("online_rejects", "expected"), [(True, "invalid_auth"), (False, None)])
+async def test_kepco_legacy_outage_verifies_credentials_online(online_rejects, expected):
+    """While legacy is down, an explicit online rejection blocks the degraded entry."""
+    flow, entry = make_flow(
+        "kepco", {"username": "user1", "password": "pw1"}, unique_id="kepco_user1"
+    )
+    await flow.async_step_reconfigure()
+    flow.hass.config_entries.async_entry_for_domain_unique_id.return_value = entry
+    client = MagicMock(
+        async_login=AsyncMock(return_value=False),
+        last_error="KEPCO service is under maintenance",
+        last_error_transient=True,
+    )
+    with (
+        patch(
+            "custom_components.korea_incubator.config_flow.KepcoApiClient",
+            return_value=client,
+        ),
+        patch(
+            "custom_components.korea_incubator.config_flow._kepco_online_rejects",
+            AsyncMock(return_value=online_rejects),
+        ) as online_check,
+    ):
+        result = await flow.async_step_kepco({"username": "user1", "password": "pw1"})
+
+    online_check.assert_awaited_once()
+    if expected:
+        assert result["errors"]["base"] == expected
+        flow.hass.config_entries.async_update_entry.assert_not_called()
+    else:
+        assert result["reason"] == "reconfigure_successful"

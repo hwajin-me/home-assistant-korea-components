@@ -48,7 +48,7 @@
           "username": "ユーザー名",
           "password": "パスワード"
         },
-        "description": "Sign in with the account used on the KEPCO Power Planner website to retrieve electricity usage and billing data.",
+        "description": "Sign in with the account used on the KEPCO Power Planner website to retrieve electricity usage and billing data. If pp.kepco.co.kr is under maintenance, setup completes in webhook/service receive-only mode.",
         "data_description": {
           "username": "Your KEPCO Power Planner login ID.",
           "password": "Your KEPCO Power Planner password."
@@ -641,6 +641,17 @@
           "naver_query": "Enter a query to select from up to 10 candidates. Refine with an address or use a place URL when missing.",
           "naver_place_url": "Paste the matching Naver Map place URL or numeric ID. Blank disables Naver. Access restrictions are reported; no cookies or CAPTCHA bypass are used.",
           "scan_interval_minutes": "1–1440 minutes, default 60. Resumes from the last successful fetch after restart; reload/settings changes fetch immediately."
+        }
+      }
+      ,
+      "kepco_options": {
+        "title": "KEPCO Webhook設定",
+        "description": "Playwrightなしでonline.kepco.co.krのdma_powerPlanner JSONを次のWebhook URLへPOST送信できます:\n\n`{webhook_url}`",
+        "data": {
+          "regenerate_webhook": "Webhook URLを再生成"
+        },
+        "data_description": {
+          "regenerate_webhook": "チェックして保存すると新しいWebhook IDを発行し、以前のURLを無効化します。"
         }
       }
     },

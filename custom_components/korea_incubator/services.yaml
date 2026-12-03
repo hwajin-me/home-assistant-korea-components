@@ -306,3 +306,30 @@ check_medical_closed_day:
       required: true
       selector:
         date:
+
+ingest_kepco_power_planner:
+  name: 한전 Power Planner 사용량 입력
+  description: >
+    한전:ON(online.kepco.co.kr)의 dma_powerPlanner 응답 JSON을 입력하여
+    당월 실시간 사용량(kWh), 예상 요금, 누진단계, 시간대별 사용량 비율 센서를 갱신합니다.
+    Playwright 없이 브라우저 북마클릿·확장·단축어에서 직접 전송하려면 통합구성요소 옵션의
+    전용 HA 웹훅 URL(/api/webhook/<webhook_id>)로 POST 요청을 보낼 수도 있습니다.
+  fields:
+    payload:
+      name: powerPlanner 응답 데이터
+      description: dma_powerPlanner JSON 객체 또는 JSON 문자열 (RETURN_CD, F_AP_QT 포함)
+      required: true
+      selector:
+        object:
+    config_entry_id:
+      name: 한전 설정 항목 ID
+      description: 대상 한전 설정 항목 ID입니다. 로드된 한전 항목이 하나면 생략할 수 있습니다.
+      required: false
+      selector:
+        text:
+    observed_at:
+      name: 관측 시각 (ISO-8601)
+      description: 선택 입력. 생략하면 payload의 observed_at/ST_TIME 또는 현재 UTC 시각을 사용합니다.
+      required: false
+      selector:
+        text:

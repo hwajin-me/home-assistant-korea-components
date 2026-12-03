@@ -102,7 +102,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     device: DeviceType = None
     update_interval: timedelta = timedelta(minutes=20)
-
+    kepco_degraded = False
     if service == "kepco":
         update_interval = timedelta(minutes=5)
         device = KepcoDevice(
@@ -110,20 +110,28 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             entry.entry_id,
             entry.data.get(CONF_USERNAME),
             entry.data.get(CONF_PASSWORD),
-            curl_cffi.AsyncSession(),
+            curl_cffi.AsyncSession(impersonate="chrome120"),
         )
         try:
             if not await device.api_client.async_login(
                 entry.data.get(CONF_USERNAME), entry.data.get(CONF_PASSWORD)
             ):
                 if device.api_client.last_error_transient:
-                    raise ConfigEntryNotReady(
-                        device.api_client.last_error or "KEPCO is temporarily unavailable"
+                    LOGGER.warning(
+                        "KEPCO legacy service unavailable (%s); starting in degraded/receive-only mode",
+                        device.api_client.last_error or "temporarily unavailable",
                     )
-                raise KepcoAuthError(
-                    device.api_client.last_error or "KEPCO login failed"
-                )
-            await device.async_update()
+                    kepco_degraded = True
+                else:
+                    raise KepcoAuthError(
+                        device.api_client.last_error or "KEPCO login failed"
+                    )
+            if kepco_degraded:
+                # Legacy is down: fetch online powerPlanner now instead of
+                # leaving entities empty until the first scheduled refresh.
+                await device.async_refresh_online()
+            else:
+                await device.async_update()
         except ConfigEntryNotReady:
             await device.async_close_session()
             raise
@@ -131,11 +139,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             LOGGER.error(f"Authentication failed during setup for KEPCO: {err}")
             await device.async_close_session()
             return False
+        except UpdateFailed as err:
+            # Legacy and online both unavailable right now: let HA retry setup.
+            await device.async_close_session()
+            raise ConfigEntryNotReady(str(err)) from err
         except Exception as err:
             LOGGER.error(f"Error during initial data fetch for KEPCO: {err}")
             await device.async_close_session()
             return False
-
         async def async_update_data() -> Dict[str, Any]:
             try:
                 await device.async_update()
@@ -559,13 +570,24 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         "coordinator": coordinator,
         "device": device,
     }
+    if service == "kepco":
+        from .kepco.services import (
+            async_register_kepco_services,
+            async_register_kepco_webhook,
+        )
+
+        async_register_kepco_services(hass, entry.entry_id)
+        webhook_id = async_register_kepco_webhook(hass, entry)
+        hass.data[DOMAIN][entry.entry_id]["webhook_id"] = webhook_id
 
     if service == ENTRY_KAKAOMAP:
         entry.async_on_unload(entry.add_update_listener(_async_kakaomap_options_updated))
 
     # Fetch initial data so we have data when entities are added
-    await coordinator.async_config_entry_first_refresh()
-
+    if kepco_degraded:
+        coordinator.data = device.data
+    else:
+        await coordinator.async_config_entry_first_refresh()
     # Setup platforms
     await hass.config_entries.async_forward_entry_setups(
         entry, PLATFORM_MAP.get(service, [Platform.SENSOR, Platform.BINARY_SENSOR])
@@ -597,6 +619,14 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         if service == "pharmacy":
             from .pharmacy.services import async_unregister_pharmacy_service
             async_unregister_pharmacy_service(hass, entry.entry_id)
+        if service == "kepco":
+            from .kepco.services import (
+                async_unregister_kepco_services,
+                async_unregister_kepco_webhook,
+            )
+
+            async_unregister_kepco_services(hass, entry.entry_id)
+            async_unregister_kepco_webhook(hass, store.get("webhook_id"))
         data: Dict[str, Any] = hass.data[DOMAIN].pop(entry.entry_id)
         # Close the device session
         if device := data.get("device"):

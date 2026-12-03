@@ -4,7 +4,8 @@
       "medical_facility": {
         "title": "Select institution",
         "description": "Select the institution to edit.",
-        "data": {"facility": "Select institution"}
+        "data": {"facility": "Select institution"},
+        "data_description": {"facility": "Choose the medical institution to monitor."}
       },
       "user": {
         "title": "Select Service",
@@ -48,7 +49,7 @@
           "username": "Username",
           "password": "Password"
         },
-        "description": "Sign in with the account used on the KEPCO Power Planner website to retrieve electricity usage and billing data.",
+        "description": "Sign in with the account used on the KEPCO Power Planner website to retrieve electricity usage and billing data. If pp.kepco.co.kr is under maintenance, setup completes in webhook/service receive-only mode.",
         "data_description": {
           "username": "Your KEPCO Power Planner login ID.",
           "password": "Your KEPCO Power Planner password."
@@ -589,7 +590,8 @@
       "medical_facility_options": {
         "title": "Select institution",
         "description": "Select the institution to edit.",
-        "data": {"facility": "Select institution"}
+        "data": {"facility": "Select institution"},
+        "data_description": {"facility": "Choose the medical institution to monitor."}
       },
       "init": {
         "title": "Options",
@@ -641,6 +643,17 @@
           "naver_query": "Enter a query to select from up to 10 candidates. Refine with an address or use a place URL when missing.",
           "naver_place_url": "Paste the matching Naver Map place URL or numeric ID. Blank disables Naver. Access restrictions are reported; no cookies or CAPTCHA bypass are used.",
           "scan_interval_minutes": "1–1440 minutes, default 60. Resumes from the last successful fetch after restart; reload/settings changes fetch immediately."
+        }
+      }
+      ,
+      "kepco_options": {
+        "title": "KEPCO Webhook Settings",
+        "description": "POST online.kepco.co.kr dma_powerPlanner JSON to this webhook URL (no Playwright required):\n\n`{webhook_url}`",
+        "data": {
+          "regenerate_webhook": "Regenerate webhook URL"
+        },
+        "data_description": {
+          "regenerate_webhook": "Check to issue a new webhook ID and invalidate the previous URL."
         }
       }
     },

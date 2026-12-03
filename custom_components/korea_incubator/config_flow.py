@@ -30,6 +30,7 @@ from .const import (
     ENTRY_EARTHQUAKE,
     ENTRY_FUEL,
     ENTRY_GOODSFLOW,
+    ENTRY_KEPCO,
     ENTRY_KAKAOMAP,
     ENTRY_KMA_WEATHER,
     ENTRY_PHARMACY,
@@ -71,6 +72,23 @@ from .pharmacy.config_flow import PharmacyFlow
 from .public_data import configured_data_go_kr_api_key
 from .reconfigure import ServiceReconfigureFlow
 from .animal_medical.group_flow import MedicalGroupFlow
+
+
+async def _kepco_online_rejects(session: Any, username: str, password: str) -> bool:
+    """Return True only when online.kepco.co.kr explicitly rejects the credentials.
+
+    Used while the legacy site is down so a degraded entry is not created with
+    a wrong password. Network/WAF failures are not treated as a rejection.
+    """
+    from .kepco.online import KepcoOnlineClient
+
+    online = KepcoOnlineClient(session, username, password)
+    try:
+        await online.async_login()
+    except Exception:  # noqa: BLE001 - verification is best-effort
+        LOGGER.debug("KEPCO online credential check unavailable", exc_info=True)
+        return False
+    return online.login_rejected
 
 
 def _flow_error_message(error: Exception | str, fallback: str) -> str:
@@ -278,22 +296,43 @@ class KoreaConfigFlow(
         error_info: Dict[str, str] = {}
 
         if user_input is not None:
-            async with curl_cffi.AsyncSession() as session:
+            async with curl_cffi.AsyncSession(impersonate="chrome120") as session:
                 client = KepcoApiClient(session)
                 client.set_credentials(
                     user_input[CONF_USERNAME], user_input[CONF_PASSWORD]
                 )
                 try:
-                    if await client.async_login(
+                    logged_in = await client.async_login(
                         user_input[CONF_USERNAME], user_input[CONF_PASSWORD]
-                    ):
+                    )
+                    if logged_in or client.last_error_transient:
+                        from homeassistant.components import webhook
+                        from .kepco.services import CONF_WEBHOOK_ID
+
+                        if not logged_in:
+                            LOGGER.warning(
+                                "KEPCO legacy service unavailable during setup (%s); "
+                                "creating entry in degraded/receive-only mode",
+                                client.last_error or "temporarily unavailable",
+                            )
+                            if await _kepco_online_rejects(
+                                session,
+                                user_input[CONF_USERNAME],
+                                user_input[CONF_PASSWORD],
+                            ):
+                                raise KepcoAuthError(
+                                    "KEPCO online rejected the credentials"
+                                )
                         unique_id = f"kepco_{user_input[CONF_USERNAME]}"
                         await self.async_set_unique_id(unique_id)
                         self._check_service_unique_id()
 
-                        user_input["service"] = "kepco"
+                        entry_data = dict(user_input)
+                        entry_data["service"] = "kepco"
+                        if not entry_data.get(CONF_WEBHOOK_ID):
+                            entry_data[CONF_WEBHOOK_ID] = webhook.async_generate_id()
                         return self._finish_service_entry(
-                            title=f"한전 ({user_input[CONF_USERNAME]})", data=user_input
+                            title=f"한전 ({user_input[CONF_USERNAME]})", data=entry_data
                         )
                     else:
                         errors["base"] = "auth"
@@ -1778,6 +1817,8 @@ class KoreaOptionsFlow(config_entries.OptionsFlow):
                     dict(self._config_entry.options)
                 ),
             )
+        if service == ENTRY_KEPCO:
+            return await self.async_step_kepco_options(user_input)
         if service not in {ENTRY_WEATHER, ENTRY_KAKAOMAP}:
             return self.async_abort(reason="use_reconfigure")
 
@@ -1911,6 +1952,39 @@ class KoreaOptionsFlow(config_entries.OptionsFlow):
         """Handle submissions from the KakaoMap options form."""
         return await self.async_step_init(user_input)
 
+
+    async def async_step_kepco_options(self, user_input=None):
+        """Display and optionally regenerate the KEPCO powerPlanner webhook URL."""
+        from homeassistant.components import webhook
+        from .kepco.services import (
+            CONF_WEBHOOK_ID,
+            ensure_kepco_webhook_id,
+            get_kepco_webhook_url,
+        )
+
+        if user_input is not None:
+            if user_input.get("regenerate_webhook"):
+                new_webhook_id = webhook.async_generate_id()
+                self.hass.config_entries.async_update_entry(
+                    self._config_entry,
+                    data={**self._config_entry.data, CONF_WEBHOOK_ID: new_webhook_id},
+                )
+                self.hass.config_entries.async_schedule_reload(
+                    self._config_entry.entry_id
+                )
+            return self.async_create_entry(
+                title="", data=dict(self._config_entry.options)
+            )
+
+        webhook_id = ensure_kepco_webhook_id(self.hass, self._config_entry)
+        webhook_url = get_kepco_webhook_url(self.hass, webhook_id)
+        return self.async_show_form(
+            step_id="kepco_options",
+            data_schema=vol.Schema(
+                {vol.Optional("regenerate_webhook", default=False): bool}
+            ),
+            description_placeholders={"webhook_url": webhook_url},
+        )
     async def async_step_animal_medical_options(self, user_input=None):
         """Saving settings always fetches fresh institution data."""
         from .animal_medical import CONF_INTERVAL, DEFAULT_INTERVAL

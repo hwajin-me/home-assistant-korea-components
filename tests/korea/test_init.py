@@ -4,6 +4,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.helpers.update_coordinator import UpdateFailed
 
 from custom_components.korea_incubator import (
     PLATFORM_MAP,
@@ -212,25 +214,50 @@ class TestKoreaIntegrationSetup:
             mock_hass.config_entries.async_forward_entry_setups.assert_not_awaited()
 
     @pytest.mark.asyncio
-    async def test_setup_kepco_maintenance_retries(self, mock_hass, mock_entry_kepco):
-        """A maintenance response schedules another setup attempt and closes transport."""
-        from homeassistant.exceptions import ConfigEntryNotReady
-
+    async def test_setup_kepco_maintenance_enters_degraded_mode(
+        self, mock_hass, mock_entry_kepco
+    ):
+        """A maintenance response loads KEPCO in degraded/receive-only mode with webhook."""
         with patch(
             "custom_components.korea_incubator.KepcoDevice"
         ) as mock_device_class:
             device = AsyncMock()
+            device.data = {}
             device.api_client.async_login.return_value = False
             device.api_client.last_error = "KEPCO service is under maintenance"
             device.api_client.last_error_transient = True
             mock_device_class.return_value = device
 
-            with pytest.raises(ConfigEntryNotReady, match="maintenance"):
-                await async_setup_entry(mock_hass, mock_entry_kepco)
+            result = await async_setup_entry(mock_hass, mock_entry_kepco)
 
+            assert result is True
             device.async_update.assert_not_awaited()
+            device.async_refresh_online.assert_awaited_once()
+            device.async_close_session.assert_not_awaited()
+            mock_hass.config_entries.async_forward_entry_setups.assert_awaited_once_with(
+                mock_entry_kepco, PLATFORM_MAP["kepco"]
+            )
+            entry_store = mock_hass.data[DOMAIN][mock_entry_kepco.entry_id]
+            webhook_id = entry_store["webhook_id"]
+            assert isinstance(webhook_id, str) and webhook_id
+            assert webhook_id in mock_hass.data.get("webhook", {})
+            entry_store["coordinator"].async_config_entry_first_refresh.assert_not_awaited()
+    @pytest.mark.asyncio
+    async def test_setup_kepco_initial_update_failure_retries_later(
+        self, mock_hass, mock_entry_kepco
+    ):
+        """Legacy and online both failing at setup must retry, not fail permanently."""
+        with patch(
+            "custom_components.korea_incubator.KepcoDevice"
+        ) as mock_device_class:
+            device = AsyncMock()
+            device.api_client.async_login.return_value = True
+            device.async_update.side_effect = UpdateFailed("both sources down")
+            mock_device_class.return_value = device
+
+            with pytest.raises(ConfigEntryNotReady):
+                await async_setup_entry(mock_hass, mock_entry_kepco)
             device.async_close_session.assert_awaited_once()
-            mock_hass.config_entries.async_forward_entry_setups.assert_not_awaited()
 
     @pytest.mark.asyncio
     async def test_unload_entry_success(self, mock_hass, mock_entry_kepco):

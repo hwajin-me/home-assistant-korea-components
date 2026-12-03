@@ -38,7 +38,7 @@ class TestKepcoDeviceMock:
         """Test device basic properties."""
         assert kepco_device.unique_id == "kepco_test_user"
         assert kepco_device._name == "한전 (test_user)"
-        assert kepco_device.available is True
+        assert kepco_device.available is False
 
         device_info = kepco_device.device_info
         assert device_info["name"] == "한전 (test_user)"
