@@ -37,6 +37,12 @@ BASE_URL = f"https://{HOST}"
 LOGIN_PATH = "/cyb/me/login/indi/api"
 CUST_LIST_PATH = "/my/indi/info/myPageCustNoList"
 POWER_PLANNER_PATH = "/my/memo/powerPlanner"
+CUST_DETAIL_PATH = "/my/indi/info/custNoList"
+MAIN_CHART_PATH = "/my/memo/mainChart"
+APT_BILL_DETAIL_PATH = "/my/memo/aptBillDetail"
+BEFORE_PREVIEW_PATH = "/pr/beforePreview"
+PREVIEW_PATH = "/pr/preview"
+MDMS_SEARCH_PATH = "/my/indi/info/mdms/search"
 
 # dma_loginData2.result verdicts (observed live: success "OK", bad credentials "NO").
 _LOGIN_OK = frozenset({"OK", "YES"})
@@ -469,6 +475,15 @@ def _b64u(data: bytes) -> str:
     return base64.urlsafe_b64encode(data).decode("ascii").rstrip("=")
 
 
+def _positive_needle(value: Any) -> str:
+    """Return a meter needle string only when it parses as a positive number."""
+    text = str(value or "").strip()
+    try:
+        return text if float(text) > 0 else ""
+    except ValueError:
+        return ""
+
+
 def _is_session_expired_response(data: Any, expected_key: str) -> bool:
     """Detect KEPCO online HTTP-200 error payloads returned after session expiry.
 
@@ -516,6 +531,7 @@ class KepcoOnlineClient:
         self._login_rejected = False
         self._cust_no = ""
         self._chg_ymd = ""
+        self._customer_row: dict[str, Any] = {}
 
     # ── WebSuit bootstrap ─────────────────────────────────────────────
 
@@ -769,48 +785,165 @@ class KepcoOnlineClient:
             return
         if not self._logged_in:
             raise KepcoAuthError("KEPCO online: not authenticated")
-        data = await self._request_json(
-            CUST_LIST_PATH, {"dma_search": {"CUST_NO": ""}}, _retry=_retry
+        data = await self._post_search(
+            CUST_LIST_PATH, {"CUST_NO": ""}, "dlt_myPageAppendList", _retry=_retry
         )
-        if _is_session_expired_response(data, "dlt_myPageAppendList"):
-            if not _retry:
-                # Still an error right after a fresh login: not a session issue.
-                raise KepcoApiError("KEPCO online customer lookup returned an error")
-            self._reset_session(clear_auth=True)
-            if await self.async_login():
-                await self._ensure_customer(_retry=False)
-                return
-            raise KepcoAuthError("KEPCO online session expired during customer lookup")
-        rows = data.get("dlt_myPageAppendList", []) if isinstance(data, dict) else []
-        if not rows:
+        rows = data.get("dlt_myPageAppendList")
+        if not isinstance(rows, list) or not rows or not isinstance(rows[0], dict):
             raise KepcoApiError("KEPCO online: no customer numbers in account")
         row = rows[0]
-        self._cust_no = str(row.get("SI_CUST_NO", ""))
-        self._chg_ymd = str(row.get("DC_USER_CHG_NM_YMD", ""))
+        self._customer_row = row
+        self._cust_no = str(row.get("SI_CUST_NO") or "")
+        self._chg_ymd = str(row.get("DC_USER_CHG_NM_YMD") or "")
         if not self._cust_no:
             raise KepcoApiError("KEPCO online: customer number empty")
 
     async def async_get_power_planner(self, *, _retry: bool = True) -> dict[str, Any]:
         """Return the decrypted /my/memo/powerPlanner response."""
         await self._ensure_customer(_retry=_retry)
-        data = await self._request_json(
-            POWER_PLANNER_PATH,
-            {
-                "dma_search": {
-                    "schYm": "",
-                    "chgYmd": self._chg_ymd,
-                    "custNo": self._cust_no,
-                }
-            },
-            _retry=_retry,
+        return await self._post_search(
+            POWER_PLANNER_PATH, self._search_params(), "dma_powerPlanner", _retry=_retry
         )
-        if _is_session_expired_response(data, "dma_powerPlanner"):
-            if not _retry:
-                raise KepcoApiError("KEPCO online powerPlanner returned an error")
-            self._reset_session(clear_auth=True)
-            if await self.async_login():
-                return await self.async_get_power_planner(_retry=False)
-            raise KepcoAuthError(
-                "KEPCO online session expired during powerPlanner fetch"
-            )
+
+    def _search_params(self) -> dict[str, str]:
+        return {"schYm": "", "chgYmd": self._chg_ymd, "custNo": self._cust_no}
+
+    async def _post_search(
+        self, path: str, search: dict, expected_key: str, *, _retry: bool = True
+    ) -> dict[str, Any]:
+        return await self._post(path, "dma_search", search, expected_key, _retry=_retry)
+
+    async def _post(
+        self,
+        path: str,
+        body_key: str,
+        body: dict,
+        expected_key: str,
+        *,
+        _retry: bool = True,
+    ) -> dict[str, Any]:
+        """POST ``{body_key: body}``; relogin once if the session has expired."""
+        data = await self._request_json(path, {body_key: body}, _retry=_retry)
+        if _is_session_expired_response(data, expected_key):
+            if _retry:
+                self._reset_session(clear_auth=True)
+                if not await self.async_login():
+                    raise KepcoAuthError("KEPCO online session expired during lookup")
+                return await self._post(
+                    path, body_key, body, expected_key, _retry=False
+                )
+            raise KepcoApiError("KEPCO online lookup returned an error")
         return data if isinstance(data, dict) else {}
+
+    def _is_apartment(self) -> bool:
+        return str(self._customer_row.get("cntrMthdCd") or "").startswith(
+            ("아파트", "오피스텔")
+        )
+
+    async def async_get_bill_preview(self) -> dict[str, Any]:
+        """Return the current-period bill preview (houses only).
+
+        Walks /pr/beforePreview (period, previous needle), mdms/search (live
+        needle) and /pr/preview (bill so far and month projection). Each call
+        is best effort; an auth failure propagates.
+        """
+        await self._ensure_customer()
+        bundle: dict[str, Any] = {"before": {}, "meter": {}, "preview": {}}
+        if self._is_apartment():
+            return bundle
+
+        async def fetch(path: str, body_key: str, body: dict, key: str) -> dict:
+            try:
+                data = await self._post(path, body_key, body, key)
+            except KepcoAuthError:
+                raise
+            except KepcoApiError:
+                LOGGER.debug("KEPCO online preview lookup failed: %s", path)
+                return {}
+            value = data.get(key)
+            return value if isinstance(value, dict) else {}
+
+        base = {"I_CUSTNO": self._cust_no, "I_DONGNO": "0000", "I_HONO": "0000"}
+        before = bundle["before"] = await fetch(
+            BEFORE_PREVIEW_PATH, "dma_reqParam", base, "dma_resObj"
+        )
+        meter = bundle["meter"] = await fetch(
+            MDMS_SEARCH_PATH,
+            "dma_meter",
+            {
+                "CNTR_NO": self._cust_no,
+                "METR_NO": str(self._customer_row.get("DC_L_METER_NO") or ""),
+                "schYm": "",
+            },
+            "dma_meter",
+        )
+        if before.get("ERR_CODE") != "HXI001":
+            return bundle
+        current = _positive_needle(meter.get("LAST_WHME_NDL"))
+        previous = _positive_needle(before.get("O_BFR_NEEDLE")) or _positive_needle(
+            meter.get("M_WHME_NDL")
+        )
+        if not current or not previous:
+            return bundle
+        bundle["preview"] = await fetch(
+            PREVIEW_PATH,
+            "dma_reqParam",
+            {
+                **base,
+                "I_BILL_YM": str(before.get("O_BILL_YM") or ""),
+                "I_BILL_ST_YMD": str(before.get("O_BILL_ST_YMD") or ""),
+                "I_BILL_END_YMD": str(before.get("O_BILL_END_YMD") or ""),
+                "I_RESID_CLCD": str(before.get("O_RESID_CLCD") or ""),
+                "I_BFR_NEEDLE": previous,
+                "I_CUR_NEEDLE": current,
+                "I_TURN_YN": "N",
+            },
+            "dma_resObj",
+        )
+        return bundle
+
+    async def async_get_account_info(self) -> dict[str, Any]:
+        """Fetch the first customer's detail and applicable billing history."""
+        await self._ensure_customer()
+
+        async def fetch(path: str, search: dict, key: str) -> dict:
+            try:
+                return await self._post_search(path, search, key)
+            except KepcoAuthError:
+                raise
+            except KepcoApiError:
+                LOGGER.debug("KEPCO online account lookup failed: %s", path)
+                return {}
+
+        row = self._customer_row
+        params = self._search_params()
+        detail = await fetch(
+            CUST_DETAIL_PATH, {**params, "CUST_NO": self._cust_no}, "dlt_appendList"
+        )
+        rows = detail.get("dlt_appendList")
+        info = {
+            "customer": row,
+            "cust_detail": (
+                rows[0]
+                if isinstance(rows, list) and rows and isinstance(rows[0], dict)
+                else {}
+            ),
+            "main_chart": {},
+            "apt_bill": {},
+        }
+        params["months"] = "13"
+        if self._is_apartment():
+            info["apt_bill"] = await fetch(
+                APT_BILL_DETAIL_PATH,
+                {
+                    **params,
+                    "custNo": str(row.get("CUST_NO") or ""),
+                    "housCntrNo": self._cust_no,
+                    "yyyymm": "",
+                    "searchType": "MYPAGE",
+                },
+                "dma_result",
+            )
+        else:
+            info["main_chart"] = await fetch(MAIN_CHART_PATH, params, "dlt_chart")
+        return info

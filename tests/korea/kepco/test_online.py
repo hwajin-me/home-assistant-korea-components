@@ -399,3 +399,173 @@ async def test_device_skips_online_fallback_after_credential_rejection(
     await device._try_online_power_planner()
 
     online_mock.async_login.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("method", ["주택", "아파트(단일계약)", "오피스텔(종합계약)"])
+async def test_online_account_routing(method):
+    client = _make_online_client([])
+    client._logged_in = True
+    customer = {
+        "SI_CUST_NO": "unit",
+        "CUST_NO": "account",
+        "cntrMthdCd": method,
+        "DC_USER_CHG_NM_YMD": "20250101",
+    }
+    client._request_json = AsyncMock(
+        side_effect=[
+            {"dlt_myPageAppendList": [customer]},
+            {"dlt_appendList": [{"SI_BILL": "12"}, {}]},
+            {"chart": "raw"},
+        ]
+    )
+    info = await client.async_get_account_info()
+    assert info["customer"] == customer
+    assert info["cust_detail"] == {"SI_BILL": "12"}
+    params = {"custNo": "unit", "schYm": "", "chgYmd": "20250101"}
+    calls = client._request_json.await_args_list
+    assert calls[1].args == (
+        "/my/indi/info/custNoList",
+        {"dma_search": {**params, "CUST_NO": "unit"}},
+    )
+    params["months"] = "13"
+    if method == "주택":
+        assert info["main_chart"] == {"chart": "raw"} and not info["apt_bill"]
+        path = "/my/memo/mainChart"
+    else:
+        assert info["apt_bill"] == {"chart": "raw"} and not info["main_chart"]
+        path = "/my/memo/aptBillDetail"
+        params.update(
+            custNo="account", housCntrNo="unit", yyyymm="", searchType="MYPAGE"
+        )
+    assert calls[2].args == (path, {"dma_search": params})
+
+
+@pytest.mark.asyncio
+async def test_account_partial_failure_and_session_retry():
+    client = _make_online_client([])
+    client._cust_no = "unit"
+    client.async_login = AsyncMock(return_value=True)
+    client._request_json = AsyncMock(
+        side_effect=[
+            KepcoApiError(),
+            {"rsMsg": {"statusCode": "E"}},
+            {"dlt_chart": [{"kwh": 0}]},
+        ]
+    )
+    info = await client.async_get_account_info()
+    assert info["cust_detail"] == {}
+    assert info["main_chart"] == {"dlt_chart": [{"kwh": 0}]}
+    client.async_login.assert_awaited_once()
+    assert client._request_json.await_args_list[2].kwargs["_retry"] is False
+    client._request_json.side_effect = KepcoAuthError()
+    with pytest.raises(KepcoAuthError):
+        await client.async_get_account_info()
+
+
+def _preview_client(method: str = "주택") -> KepcoOnlineClient:
+    client = _make_online_client([])
+    client._logged_in = True
+    client._cust_no = "unit"
+    client._customer_row = {
+        "SI_CUST_NO": "unit",
+        "cntrMthdCd": method,
+        "DC_L_METER_NO": "meter",
+    }
+    return client
+
+
+_BEFORE = {
+    "ERR_CODE": "HXI001",
+    "O_BILL_YM": "202612",
+    "O_BILL_ST_YMD": "20261122",
+    "O_BILL_END_YMD": "20261221",
+    "O_RESID_CLCD": "1",
+    "O_BFR_NEEDLE": "0",
+}
+
+
+@pytest.mark.asyncio
+async def test_bill_preview_house_walks_three_calls_with_needle_fallback():
+    client = _preview_client()
+    client._request_json = AsyncMock(
+        side_effect=[
+            {"dma_resObj": _BEFORE},
+            {"dma_meter": {"LAST_WHME_NDL": "1485.261", "M_WHME_NDL": "1234"}},
+            {"dma_resObj": {"ERR_CODE": "HXI001", "O_REAL_REQ_BILL": "44120"}},
+        ]
+    )
+    bundle = await client.async_get_bill_preview()
+    assert bundle["before"] == _BEFORE
+    assert bundle["preview"]["O_REAL_REQ_BILL"] == "44120"
+    calls = client._request_json.await_args_list
+    base = {"I_CUSTNO": "unit", "I_DONGNO": "0000", "I_HONO": "0000"}
+    assert calls[0].args == ("/pr/beforePreview", {"dma_reqParam": base})
+    assert calls[1].args == (
+        "/my/indi/info/mdms/search",
+        {"dma_meter": {"CNTR_NO": "unit", "METR_NO": "meter", "schYm": ""}},
+    )
+    assert calls[2].args == (
+        "/pr/preview",
+        {
+            "dma_reqParam": {
+                **base,
+                "I_BILL_YM": "202612",
+                "I_BILL_ST_YMD": "20261122",
+                "I_BILL_END_YMD": "20261221",
+                "I_RESID_CLCD": "1",
+                # O_BFR_NEEDLE "0" falls back to the meter's regular reading.
+                "I_BFR_NEEDLE": "1234",
+                "I_CUR_NEEDLE": "1485.261",
+                "I_TURN_YN": "N",
+            }
+        },
+    )
+
+
+@pytest.mark.asyncio
+async def test_bill_preview_skips_apartments():
+    client = _preview_client("아파트(단일계약)")
+    client._request_json = AsyncMock()
+    assert await client.async_get_bill_preview() == {
+        "before": {},
+        "meter": {},
+        "preview": {},
+    }
+    client._request_json.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("before", "meter"),
+    [
+        ({**_BEFORE, "ERR_CODE": "IIE007"}, {"LAST_WHME_NDL": "10"}),
+        (_BEFORE, {"LAST_WHME_NDL": ""}),
+        (_BEFORE, {"LAST_WHME_NDL": "10", "M_WHME_NDL": "0"}),
+    ],
+)
+async def test_bill_preview_skipped_without_period_or_needles(before, meter):
+    client = _preview_client()
+    client._request_json = AsyncMock(
+        side_effect=[{"dma_resObj": before}, {"dma_meter": meter}]
+    )
+    bundle = await client.async_get_bill_preview()
+    assert bundle["preview"] == {}
+    assert client._request_json.await_count == 2
+
+
+@pytest.mark.asyncio
+async def test_bill_preview_isolates_failures_and_propagates_auth():
+    client = _preview_client()
+    client._request_json = AsyncMock(
+        side_effect=[KepcoApiError(), {"dma_meter": {"LAST_WHME_NDL": "10"}}]
+    )
+    bundle = await client.async_get_bill_preview()
+    assert bundle == {
+        "before": {},
+        "meter": {"LAST_WHME_NDL": "10"},
+        "preview": {},
+    }
+    client._request_json = AsyncMock(side_effect=KepcoAuthError())
+    with pytest.raises(KepcoAuthError):
+        await client.async_get_bill_preview()

@@ -8,15 +8,21 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import UpdateFailed
 
 from ..const import DOMAIN, LOGGER
-from ..utils import parse_date_value
+from ..utils import TZ_ASIA_SEOUL, parse_date_value
 from .api import KepcoApiClient
 from .exceptions import KepcoApiError, KepcoAuthError
 from .online import KepcoOnlineClient
+from .online_account import build_online_preview_info, build_online_usage_info
 from .power_planner import (
     DEFAULT_POWER_PLANNER_MAX_AGE,
     PowerPlannerReading,
     parse_power_planner_payload,
 )
+
+# Account data (customer, last bill) changes monthly; the bill preview follows
+# the live meter, so it is refreshed more often.
+ONLINE_ACCOUNT_TTL = timedelta(hours=6)
+ONLINE_PREVIEW_TTL = timedelta(minutes=30)
 
 
 class KepcoDevice:
@@ -44,6 +50,11 @@ class KepcoDevice:
         self.data = {}  # 초기화 추가
         self.online_client: KepcoOnlineClient | None = None
         self.last_power_planner: PowerPlannerReading | None = None
+        self._online_usage: dict[str, Any] = {}
+        self._account_fetched_at: datetime | None = None
+        self._preview_usage: dict[str, Any] = {}
+        self._preview_fetched_at: datetime | None = None
+        self._online_fields: set[str] = set()
 
     @property
     def unique_id(self) -> str:
@@ -80,6 +91,8 @@ class KepcoDevice:
             if isinstance(existing_pp, dict):
                 self.data["power_planner"] = existing_pp
             self._legacy_available = True
+            self._online_fields.clear()
+            self._merge_online_account()
             self._last_update_success = datetime.now()
             LOGGER.debug("KEPCO data updated successfully")
         except KepcoAuthError as err:
@@ -127,9 +140,16 @@ class KepcoDevice:
             ):
                 LOGGER.warning("KEPCO online login failed; no fallback")
                 return
-            payload = await self.online_client.async_get_power_planner()
-            self.ingest_power_planner(payload)
-            LOGGER.info("KEPCO online powerPlanner refreshed")
+            try:
+                payload = await self.online_client.async_get_power_planner()
+                self.ingest_power_planner(payload)
+                LOGGER.info("KEPCO online powerPlanner refreshed")
+            except Exception as err:
+                LOGGER.warning(
+                    "KEPCO online powerPlanner failed (%s)", type(err).__name__
+                )
+            await self._refresh_online_account()
+            await self._refresh_online_preview()
         except KepcoAuthError as err:
             LOGGER.warning("KEPCO online fallback auth/WAF error: %s", err)
         except KepcoApiError as err:
@@ -137,6 +157,94 @@ class KepcoDevice:
         except Exception as err:
             LOGGER.warning("KEPCO online fallback failed (%s)", type(err).__name__)
             LOGGER.debug("KEPCO online fallback traceback", exc_info=True)
+        finally:
+            self._merge_online_account()
+
+    @staticmethod
+    def _is_fresh(
+        fetched_at: datetime | None, usage: Mapping, ttl: timedelta, now: datetime
+    ) -> bool:
+        """True while a cached online block is young and its period not over."""
+        end = usage.get("SESS_MR_END_DT")
+        return (
+            fetched_at is not None
+            and now - fetched_at <= ttl
+            and (end is None or end >= now.date().isoformat())
+        )
+
+    async def _refresh_online_account(self) -> None:
+        now = datetime.now(TZ_ASIA_SEOUL)
+        if self._is_fresh(
+            self._account_fetched_at, self._online_usage, ONLINE_ACCOUNT_TTL, now
+        ):
+            return
+        assert self.online_client is not None
+        try:
+            info = await self.online_client.async_get_account_info()
+            usage = build_online_usage_info(info, today=now.date())
+        except Exception as err:
+            LOGGER.debug("KEPCO online account refresh failed (%s)", type(err).__name__)
+            return
+        if usage:
+            self._online_usage = usage
+            self._account_fetched_at = now
+
+    async def _refresh_online_preview(self) -> None:
+        """Refresh the current-period bill preview (bill so far, projection)."""
+        now = datetime.now(TZ_ASIA_SEOUL)
+        if self._is_fresh(
+            self._preview_fetched_at, self._preview_usage, ONLINE_PREVIEW_TTL, now
+        ):
+            return
+        assert self.online_client is not None
+        try:
+            bundle = await self.online_client.async_get_bill_preview()
+            usage = build_online_preview_info(bundle)
+        except Exception as err:
+            LOGGER.debug("KEPCO online preview refresh failed (%s)", type(err).__name__)
+            return
+        # Cache even an empty answer (e.g. apartments) so it is not re-asked
+        # on every poll; a later success replaces it.
+        self._preview_usage = usage
+        self._preview_fetched_at = now
+
+    def _online_overlay(self) -> dict[str, Any]:
+        """Account fields deep-merged with the preview; the preview wins."""
+        overlay = {**self._online_usage, **self._preview_usage}
+        result = {
+            **self._online_usage.get("result", {}),
+            **self._preview_usage.get("result", {}),
+        }
+        if result:
+            overlay["result"] = result
+        return overlay
+
+    def _merge_online_account(self) -> None:
+        """Overlay online account fields.
+
+        While legacy is up, only fill gaps (or refresh values this overlay put
+        there); while it is down, online values replace stale legacy ones.
+        """
+        override = not self._legacy_available
+        usage = self.data.get("usage_info")
+        if not isinstance(usage, dict):
+            usage = self.data["usage_info"] = {}
+        result = usage.get("result")
+        if not isinstance(result, dict):
+            result = usage["result"] = {}
+        overlay = self._online_overlay()
+        for source, target in (
+            (overlay, usage),
+            (overlay.get("result", {}), result),
+        ):
+            for key, value in source.items():
+                if key != "result" and (
+                    override
+                    or key in self._online_fields
+                    or target.get(key) in (None, "")
+                ):
+                    target[key] = value
+                    self._online_fields.add(key)
 
     def _select_recent_usage(self, legacy: dict, reading: PowerPlannerReading) -> dict:
         """Keep the newest timestamped usage sample from the two sources."""
@@ -208,6 +316,7 @@ class KepcoDevice:
             merged["usage_info"] = combined_usage
 
         self.data = {**self.data, **merged}
+        self._merge_online_account()
         self.last_power_planner = reading
         self._last_update_success = reading.observed_at
         return reading

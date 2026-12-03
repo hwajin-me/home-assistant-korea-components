@@ -49,7 +49,7 @@ FIXED_NOW = datetime(2026, 12, 1, 14, 0, 0, tzinfo=UTC)
 def test_parse_valid_wrapped_and_json_string():
     reading = parse_power_planner_payload(VALID_WRAPPED_FIXTURE, now=FIXED_NOW)
     assert reading.current_usage_kwh == pytest.approx(248.6)
-    assert reading.predicted_bill_krw == pytest.approx(42500.0)
+    assert reading.predicted_usage_kwh == pytest.approx(42500.0)
     assert reading.tier_level == 2
     assert reading.morning_rate == pytest.approx(18.5)
     assert reading.afternoon_rate == pytest.approx(27.0)
@@ -69,7 +69,7 @@ def test_parse_valid_flat_minimal_payload():
         now=FIXED_NOW,
     )
     assert reading.current_usage_kwh == pytest.approx(112.25)
-    assert reading.predicted_bill_krw is None
+    assert reading.predicted_usage_kwh is None
     assert reading.tier_level is None
     assert reading.morning_rate is None
 
@@ -165,7 +165,9 @@ def test_device_ingest_merges_existing_usage_info(mock_hass, mock_session):
 
     assert reading.current_usage_kwh == pytest.approx(248.6)
     assert device.get_current_usage() == pytest.approx(248.6)
-    assert device.get_predicted_bill() == pytest.approx(42500.0)
+    # PREDICT_TOT is a predicted kWh figure, never the predicted bill (KRW).
+    assert device.get_predicted_bill() is None
+    assert device.data["usage_info"]["result"]["PREDICT_KWH"] == pytest.approx(42500.0)
     assert device.get_last_month_bill() == "31000"
     assert device.data["usage_info"]["SESS_CUSTNO"] == "TEST-CUST-001"
     assert device.data["usage_info"]["result"]["BILL_LEVEL"] == 2

@@ -122,7 +122,7 @@ class PowerPlannerReading:
 
     current_usage_kwh: float
     observed_at: datetime
-    predicted_bill_krw: float | None = None
+    predicted_usage_kwh: float | None = None
     tier_level: int | None = None
     morning_rate: float | None = None
     afternoon_rate: float | None = None
@@ -144,8 +144,8 @@ class PowerPlannerReading:
         usage_result: dict[str, Any] = {
             "F_AP_QT": self.current_usage_kwh,
         }
-        if self.predicted_bill_krw is not None:
-            usage_result["PREDICT_TOTAL_CHARGE_REV"] = self.predicted_bill_krw
+        if self.predicted_usage_kwh is not None:
+            usage_result["PREDICT_KWH"] = self.predicted_usage_kwh
         if self.tier_level is not None:
             usage_result["BILL_LEVEL"] = self.tier_level
 
@@ -161,7 +161,7 @@ class PowerPlannerReading:
             },
             "power_planner": {
                 "F_AP_QT": self.current_usage_kwh,
-                "PREDICT_TOT": self.predicted_bill_krw,
+                "PREDICT_TOT": self.predicted_usage_kwh,
                 "KWH_TYPE": self.tier_level,
                 "MORNING_RATE": self.morning_rate,
                 "AFTERNOON_RATE": self.afternoon_rate,
@@ -241,7 +241,7 @@ def parse_power_planner_payload(
     return PowerPlannerReading(
         current_usage_kwh=current_usage,
         observed_at=ts,
-        predicted_bill_krw=_parse_float(data.get("PREDICT_TOT"), field="PREDICT_TOT"),
+        predicted_usage_kwh=_parse_float(data.get("PREDICT_TOT"), field="PREDICT_TOT"),
         tier_level=_parse_tier(data.get("KWH_TYPE")),
         morning_rate=_parse_float(data.get("MORNING_RATE"), field="MORNING_RATE"),
         afternoon_rate=_parse_float(data.get("AFTERNOON_RATE"), field="AFTERNOON_RATE"),
