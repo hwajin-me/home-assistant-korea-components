@@ -45,15 +45,16 @@ custom_components/korea_incubator/
    ```python
    import aiohttp
    from .exceptions import 새서비스AuthError, 새서비스ConnectionError
-   
+
+
    class 새서비스ApiClient:
        def __init__(self, session: aiohttp.ClientSession):
            self.session = session
-           
+
        async def async_login(self, username: str, password: str) -> bool:
            # 로그인 로직 구현
            pass
-           
+
        async def async_get_data(self) -> dict:
            # 데이터 조회 로직 구현
            pass
@@ -81,10 +82,12 @@ custom_components/korea_incubator/
    ```python
    class 새서비스Error(Exception):
        """Base exception for 새서비스."""
-       
+
+
    class 새서비스AuthError(새서비스Error):
        """Authentication error."""
-       
+
+
    class 새서비스ConnectionError(새서비스Error):
        """Connection error."""
    ```
@@ -211,11 +214,12 @@ import pytest
 from unittest.mock import AsyncMock
 from custom_components.korea_incubator.새서비스.api import 새서비스ApiClient
 
+
 @pytest.mark.asyncio
 async def test_login_success():
     mock_session = AsyncMock()
     client = 새서비스ApiClient(mock_session)
-    
+
     result = await client.async_login("username", "password")
     assert result is True
 ```
