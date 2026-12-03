@@ -1,5 +1,6 @@
 """Test Korea integration initialization and setup."""
 
+from datetime import timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -43,6 +44,7 @@ class TestKoreaIntegrationSetup:
         entry = MagicMock(spec=ConfigEntry)
         entry.entry_id = "test_kepco_entry"
         entry.data = kepco_config_data
+        entry.options = {}
         return entry
 
     @pytest.fixture
@@ -222,7 +224,7 @@ class TestKoreaIntegrationSetup:
     async def test_setup_kepco_maintenance_enters_degraded_mode(
         self, mock_hass, mock_entry_kepco
     ):
-        """A maintenance response loads KEPCO in degraded/receive-only mode with webhook."""
+        """A maintenance response loads KEPCO in degraded mode and fetches online data."""
         with patch(
             "custom_components.korea_incubator.KepcoDevice"
         ) as mock_device_class:
@@ -243,9 +245,7 @@ class TestKoreaIntegrationSetup:
                 mock_entry_kepco, PLATFORM_MAP["kepco"]
             )
             entry_store = mock_hass.data[DOMAIN][mock_entry_kepco.entry_id]
-            webhook_id = entry_store["webhook_id"]
-            assert isinstance(webhook_id, str) and webhook_id
-            assert webhook_id in mock_hass.data.get("webhook", {})
+            assert "webhook_id" not in entry_store
             entry_store[
                 "coordinator"
             ].async_config_entry_first_refresh.assert_not_awaited()
@@ -385,3 +385,27 @@ class TestKoreaIntegrationData:
         from custom_components.korea_incubator.const import ENERGY_KILO_WATT_HOUR
 
         assert ENERGY_KILO_WATT_HOUR == "kWh"
+
+
+@pytest.mark.asyncio
+async def test_kepco_options_update_applies_interval_without_reload():
+    """Changing the KEPCO interval updates the coordinator in place."""
+
+    from custom_components.korea_incubator import _async_kepco_options_updated
+
+    coordinator = MagicMock()
+    coordinator.update_interval = timedelta(minutes=5)
+    coordinator.async_request_refresh = AsyncMock()
+    entry = MagicMock(spec=ConfigEntry)
+    entry.entry_id = "kepco_entry"
+    entry.options = {"scan_interval_minutes": 30}
+    hass = MagicMock()
+    hass.data = {DOMAIN: {"kepco_entry": {"coordinator": coordinator}}}
+
+    await _async_kepco_options_updated(hass, entry)
+    assert coordinator.update_interval == timedelta(minutes=30)
+    coordinator.async_request_refresh.assert_awaited_once()
+
+    # Unchanged interval does not trigger another refresh.
+    await _async_kepco_options_updated(hass, entry)
+    coordinator.async_request_refresh.assert_awaited_once()

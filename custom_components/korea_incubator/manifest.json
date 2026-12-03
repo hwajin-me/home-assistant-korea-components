@@ -7,9 +7,7 @@
     "@jhkwon19"
   ],
   "config_flow": true,
-  "dependencies": [
-    "webhook"
-  ],
+  "dependencies": [],
   "documentation": "https://github.com/hwajin-me/home-assistant-korea-components/blob/main/README.md",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/hwajin-me/home-assistant-korea-components/issues",
@@ -22,5 +20,5 @@
     "pyproj==3.7.2",
     "voluptuous>=0.15.2"
   ],
-  "version": "1.2.36"
+  "version": "1.2.37"
 }

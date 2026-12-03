@@ -4,8 +4,12 @@
       "medical_facility": {
         "title": "Select institution",
         "description": "Select the institution to edit.",
-        "data": {"facility": "Select institution"},
-        "data_description": {"facility": "Choose the medical institution to monitor."}
+        "data": {
+          "facility": "Select institution"
+        },
+        "data_description": {
+          "facility": "Choose the medical institution to monitor."
+        }
       },
       "user": {
         "title": "Select Service",
@@ -49,7 +53,7 @@
           "username": "Username",
           "password": "Password"
         },
-        "description": "Sign in with the account used on the KEPCO Power Planner website to retrieve electricity usage and billing data. If pp.kepco.co.kr is under maintenance, setup completes in webhook/service receive-only mode.",
+        "description": "Sign in with the account used on the KEPCO Power Planner website to retrieve electricity usage and billing data. If pp.kepco.co.kr is under maintenance, setup still completes and data is fetched from online.kepco.co.kr.",
         "data_description": {
           "username": "Your KEPCO Power Planner login ID.",
           "password": "Your KEPCO Power Planner password."
@@ -590,8 +594,12 @@
       "medical_facility_options": {
         "title": "Select institution",
         "description": "Select the institution to edit.",
-        "data": {"facility": "Select institution"},
-        "data_description": {"facility": "Choose the medical institution to monitor."}
+        "data": {
+          "facility": "Select institution"
+        },
+        "data_description": {
+          "facility": "Choose the medical institution to monitor."
+        }
       },
       "init": {
         "title": "Options",
@@ -644,16 +652,15 @@
           "naver_place_url": "Paste the matching Naver Map place URL or numeric ID. Blank disables Naver. Access restrictions are reported; no cookies or CAPTCHA bypass are used.",
           "scan_interval_minutes": "1–1440 minutes, default 60. Resumes from the last successful fetch after restart; reload/settings changes fetch immediately."
         }
-      }
-      ,
+      },
       "kepco_options": {
-        "title": "KEPCO Webhook Settings",
-        "description": "POST online.kepco.co.kr dma_powerPlanner JSON to this webhook URL (no Playwright required):\n\n`{webhook_url}`",
+        "title": "KEPCO Settings",
+        "description": "Set how often real-time usage, estimated bill and account data are fetched.",
         "data": {
-          "regenerate_webhook": "Regenerate webhook URL"
+          "scan_interval_minutes": "Refresh interval (minutes)"
         },
         "data_description": {
-          "regenerate_webhook": "Check to issue a new webhook ID and invalidate the previous URL."
+          "scan_interval_minutes": "5–1440 minutes, default 5. Applied immediately without reloading."
         }
       }
     },

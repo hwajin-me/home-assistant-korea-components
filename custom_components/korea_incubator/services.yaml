@@ -312,8 +312,6 @@ ingest_kepco_power_planner:
   description: >
     한전:ON(online.kepco.co.kr)의 dma_powerPlanner 응답 JSON을 입력하여
     당월 실시간 사용량(kWh), 예상 요금, 누진단계, 시간대별 사용량 비율 센서를 갱신합니다.
-    Playwright 없이 브라우저 북마클릿·확장·단축어에서 직접 전송하려면 통합구성요소 옵션의
-    전용 HA 웹훅 URL(/api/webhook/<webhook_id>)로 POST 요청을 보낼 수도 있습니다.
   fields:
     payload:
       name: powerPlanner 응답 데이터

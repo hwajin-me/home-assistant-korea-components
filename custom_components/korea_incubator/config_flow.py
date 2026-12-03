@@ -304,10 +304,6 @@ class KoreaConfigFlow(
                         user_input[CONF_USERNAME], user_input[CONF_PASSWORD]
                     )
                     if logged_in or client.last_error_transient:
-                        from homeassistant.components import webhook
-
-                        from .kepco.services import CONF_WEBHOOK_ID
-
                         if not logged_in:
                             LOGGER.warning(
                                 "KEPCO legacy service unavailable during setup (%s); "
@@ -328,8 +324,6 @@ class KoreaConfigFlow(
 
                         entry_data = dict(user_input)
                         entry_data["service"] = "kepco"
-                        if not entry_data.get(CONF_WEBHOOK_ID):
-                            entry_data[CONF_WEBHOOK_ID] = webhook.async_generate_id()
                         return self._finish_service_entry(
                             title=f"한전 ({user_input[CONF_USERNAME]})", data=entry_data
                         )
@@ -1956,37 +1950,38 @@ class KoreaOptionsFlow(config_entries.OptionsFlow):
         return await self.async_step_init(user_input)
 
     async def async_step_kepco_options(self, user_input=None):
-        """Display and optionally regenerate the KEPCO powerPlanner webhook URL."""
-        from homeassistant.components import webhook
-
-        from .kepco.services import (
-            CONF_WEBHOOK_ID,
-            ensure_kepco_webhook_id,
-            get_kepco_webhook_url,
+        """Configure how often KEPCO usage and bill data is refreshed."""
+        from .kepco.const import (
+            CONF_SCAN_INTERVAL_MINUTES as KEPCO_SCAN_INTERVAL,
+        )
+        from .kepco.const import (
+            MAX_SCAN_INTERVAL_MINUTES as KEPCO_MAX_INTERVAL,
+        )
+        from .kepco.const import (
+            MIN_SCAN_INTERVAL_MINUTES as KEPCO_MIN_INTERVAL,
+        )
+        from .kepco.const import (
+            kepco_scan_minutes,
         )
 
         if user_input is not None:
-            if user_input.get("regenerate_webhook"):
-                new_webhook_id = webhook.async_generate_id()
-                self.hass.config_entries.async_update_entry(
-                    self._config_entry,
-                    data={**self._config_entry.data, CONF_WEBHOOK_ID: new_webhook_id},
-                )
-                self.hass.config_entries.async_schedule_reload(
-                    self._config_entry.entry_id
-                )
             return self.async_create_entry(
-                title="", data=dict(self._config_entry.options)
+                title="", data={**self._config_entry.options, **user_input}
             )
 
-        webhook_id = ensure_kepco_webhook_id(self.hass, self._config_entry)
-        webhook_url = get_kepco_webhook_url(self.hass, webhook_id)
         return self.async_show_form(
             step_id="kepco_options",
             data_schema=vol.Schema(
-                {vol.Optional("regenerate_webhook", default=False): bool}
+                {
+                    vol.Required(
+                        KEPCO_SCAN_INTERVAL,
+                        default=kepco_scan_minutes(self._config_entry.options),
+                    ): vol.All(
+                        vol.Coerce(int),
+                        vol.Range(min=KEPCO_MIN_INTERVAL, max=KEPCO_MAX_INTERVAL),
+                    ),
+                }
             ),
-            description_placeholders={"webhook_url": webhook_url},
         )
 
     async def async_step_animal_medical_options(self, user_input=None):

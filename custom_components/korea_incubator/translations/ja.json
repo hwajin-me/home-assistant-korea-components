@@ -4,7 +4,9 @@
       "medical_facility": {
         "title": "Select institution",
         "description": "Select the institution to edit.",
-        "data": {"facility": "Select institution"}
+        "data": {
+          "facility": "Select institution"
+        }
       },
       "user": {
         "title": "サービス選択",
@@ -48,7 +50,7 @@
           "username": "ユーザー名",
           "password": "パスワード"
         },
-        "description": "Sign in with the account used on the KEPCO Power Planner website to retrieve electricity usage and billing data. If pp.kepco.co.kr is under maintenance, setup completes in webhook/service receive-only mode.",
+        "description": "Sign in with the account used on the KEPCO Power Planner website to retrieve electricity usage and billing data. If pp.kepco.co.kr is under maintenance, setup still completes and data is fetched from online.kepco.co.kr.",
         "data_description": {
           "username": "Your KEPCO Power Planner login ID.",
           "password": "Your KEPCO Power Planner password."
@@ -589,7 +591,9 @@
       "medical_facility_options": {
         "title": "Select institution",
         "description": "Select the institution to edit.",
-        "data": {"facility": "Select institution"}
+        "data": {
+          "facility": "Select institution"
+        }
       },
       "init": {
         "title": "オプション",
@@ -642,16 +646,15 @@
           "naver_place_url": "Paste the matching Naver Map place URL or numeric ID. Blank disables Naver. Access restrictions are reported; no cookies or CAPTCHA bypass are used.",
           "scan_interval_minutes": "1–1440 minutes, default 60. Resumes from the last successful fetch after restart; reload/settings changes fetch immediately."
         }
-      }
-      ,
+      },
       "kepco_options": {
-        "title": "KEPCO Webhook設定",
-        "description": "Playwrightなしでonline.kepco.co.krのdma_powerPlanner JSONを次のWebhook URLへPOST送信できます:\n\n`{webhook_url}`",
+        "title": "KEPCO 設定",
+        "description": "リアルタイム使用量・予想料金・アカウント情報を取得する間隔を設定します。",
         "data": {
-          "regenerate_webhook": "Webhook URLを再生成"
+          "scan_interval_minutes": "更新間隔（分）"
         },
         "data_description": {
-          "regenerate_webhook": "チェックして保存すると新しいWebhook IDを発行し、以前のURLを無効化します。"
+          "scan_interval_minutes": "5〜1440分、既定は5分。保存するとリロードなしで即時反映されます。"
         }
       }
     },

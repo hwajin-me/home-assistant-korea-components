@@ -105,7 +105,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     update_interval: timedelta = timedelta(minutes=20)
     kepco_degraded = False
     if service == "kepco":
-        update_interval = timedelta(minutes=5)
+        from .kepco.const import kepco_scan_interval
+
+        update_interval = kepco_scan_interval(entry.options)
         device = KepcoDevice(
             hass,
             entry.entry_id,
@@ -584,14 +586,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         "device": device,
     }
     if service == "kepco":
-        from .kepco.services import (
-            async_register_kepco_services,
-            async_register_kepco_webhook,
-        )
+        from .kepco.services import async_register_kepco_services
 
         async_register_kepco_services(hass, entry.entry_id)
-        webhook_id = async_register_kepco_webhook(hass, entry)
-        hass.data[DOMAIN][entry.entry_id]["webhook_id"] = webhook_id
+        entry.async_on_unload(entry.add_update_listener(_async_kepco_options_updated))
 
     if service == ENTRY_KAKAOMAP:
         entry.async_on_unload(
@@ -637,13 +635,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
             async_unregister_pharmacy_service(hass, entry.entry_id)
         if service == "kepco":
-            from .kepco.services import (
-                async_unregister_kepco_services,
-                async_unregister_kepco_webhook,
-            )
+            from .kepco.services import async_unregister_kepco_services
 
             async_unregister_kepco_services(hass, entry.entry_id)
-            async_unregister_kepco_webhook(hass, store.get("webhook_id"))
         data: dict[str, Any] = hass.data[DOMAIN].pop(entry.entry_id)
         # Close the device session
         if device := data.get("device"):
@@ -699,6 +693,18 @@ async def _async_cj_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> 
     if dict(entry.options) == coordinator.loaded_options:
         return
     coordinator.apply_options()
+    await coordinator.async_request_refresh()
+
+
+async def _async_kepco_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Apply the KEPCO polling interval without reloading the entry."""
+    from .kepco.const import kepco_scan_interval
+
+    coordinator = hass.data[DOMAIN][entry.entry_id]["coordinator"]
+    interval = kepco_scan_interval(entry.options)
+    if coordinator.update_interval == interval:
+        return
+    coordinator.update_interval = interval
     await coordinator.async_request_refresh()
 
 

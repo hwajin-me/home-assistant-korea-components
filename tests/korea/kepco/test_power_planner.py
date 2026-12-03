@@ -7,6 +7,7 @@ from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+import voluptuous as vol
 from homeassistant.core import ServiceCall
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.update_coordinator import UpdateFailed
@@ -21,13 +22,9 @@ from custom_components.korea_incubator.kepco.power_planner import (
     parse_power_planner_payload,
 )
 from custom_components.korea_incubator.kepco.services import (
-    CONF_WEBHOOK_ID,
     SERVICE_INGEST_POWER_PLANNER,
     async_register_kepco_services,
-    async_register_kepco_webhook,
     async_unregister_kepco_services,
-    async_unregister_kepco_webhook,
-    ensure_kepco_webhook_id,
 )
 
 VALID_WRAPPED_FIXTURE = {
@@ -319,76 +316,7 @@ async def test_legacy_update_failure_raises_when_power_planner_is_stale(
 
 
 @pytest.mark.asyncio
-async def test_webhook_registration_ingest_errors_and_unload(mock_hass, mock_session):
-    from homeassistant.components import webhook
-    from homeassistant.config_entries import ConfigEntry
-
-    entry = MagicMock(spec=ConfigEntry)
-    entry.entry_id = "kepco_wh_entry"
-    entry.data = {"service": "kepco", "username": "user1"}
-    entry.options = {}
-
-    def _update_entry(target, *, data=None, **kwargs):
-        if data is not None:
-            target.data = data
-
-    mock_hass.config_entries.async_update_entry = MagicMock(side_effect=_update_entry)
-
-    device = KepcoDevice(mock_hass, entry.entry_id, "user1", "pw1", mock_session)
-    coordinator = MagicMock()
-    mock_hass.data[DOMAIN] = {
-        entry.entry_id: {"device": device, "coordinator": coordinator}
-    }
-
-    webhook_id = async_register_kepco_webhook(mock_hass, entry)
-    assert webhook_id
-    assert entry.data[CONF_WEBHOOK_ID] == webhook_id
-    # Re-calling ensure reuses the persisted webhook_id
-    assert ensure_kepco_webhook_id(mock_hass, entry) == webhook_id
-
-    handler = mock_hass.data[webhook.DOMAIN][webhook_id]["handler"]
-
-    # 1. Valid wrapped JSON -> 200
-    req_ok = MagicMock()
-    req_ok.json = AsyncMock(return_value=VALID_WRAPPED_FIXTURE)
-    resp_ok = await handler(mock_hass, webhook_id, req_ok)
-    assert resp_ok.status == 200
-    body_ok = json.loads(resp_ok.text)
-    assert body_ok["ok"] is True
-    assert device.get_current_usage() == pytest.approx(248.6)
-    coordinator.async_set_updated_data.assert_called_once_with(device.data)
-
-    # 2. Invalid/empty body -> 400
-    req_empty = MagicMock()
-    req_empty.json = AsyncMock(side_effect=ValueError("bad json"))
-    req_empty.text = AsyncMock(return_value="   ")
-    resp_empty = await handler(mock_hass, webhook_id, req_empty)
-    assert resp_empty.status == 400
-
-    # 3. Invalid powerPlanner payload -> 400
-    req_bad = MagicMock()
-    req_bad.json = AsyncMock(return_value={"RETURN_CD": "99", "F_AP_QT": "10"})
-    resp_bad = await handler(mock_hass, webhook_id, req_bad)
-    assert resp_bad.status == 400
-
-    # 4. Auth/blocked payload -> 401
-    req_auth = MagicMock()
-    req_auth.json = AsyncMock(return_value={"error": "WS_BLOCKED"})
-    resp_auth = await handler(mock_hass, webhook_id, req_auth)
-    assert resp_auth.status == 401
-
-    # 5. Entry unloaded -> 503
-    mock_hass.data[DOMAIN].pop(entry.entry_id)
-    resp_gone = await handler(mock_hass, webhook_id, req_ok)
-    assert resp_gone.status == 503
-
-    # 6. Unregister removes handler cleanly
-    async_unregister_kepco_webhook(mock_hass, webhook_id)
-    assert webhook_id not in mock_hass.data[webhook.DOMAIN]
-
-
-@pytest.mark.asyncio
-async def test_config_flow_kepco_allows_maintenance_and_options_rotates_webhook(
+async def test_config_flow_kepco_allows_maintenance_and_options_set_interval(
     mock_hass,
 ):
     from unittest.mock import patch
@@ -424,21 +352,13 @@ async def test_config_flow_kepco_allows_maintenance_and_options_rotates_webhook(
 
     assert result["type"] == "create_entry"
     assert result["data"]["service"] == "kepco"
-    assert result["data"][CONF_WEBHOOK_ID]
+    assert "webhook_id" not in result["data"]
 
-    # Options flow displays webhook URL and regenerates on request
+    # Options flow sets the polling interval; no webhook UI remains.
     entry = MagicMock(spec=ConfigEntry)
     entry.entry_id = "kepco_opt_entry"
     entry.data = dict(result["data"])
     entry.options = {}
-    old_id = entry.data[CONF_WEBHOOK_ID]
-
-    def _update_entry(target, *, data=None, **kwargs):
-        if data is not None:
-            target.data = data
-
-    mock_hass.config_entries.async_update_entry = MagicMock(side_effect=_update_entry)
-    mock_hass.config_entries.async_schedule_reload = MagicMock()
 
     opt_flow = KoreaOptionsFlow(entry)
     opt_flow.hass = mock_hass
@@ -446,14 +366,26 @@ async def test_config_flow_kepco_allows_maintenance_and_options_rotates_webhook(
     form = await opt_flow.async_step_init()
     assert form["type"] == "form"
     assert form["step_id"] == "kepco_options"
-    assert old_id in form["description_placeholders"]["webhook_url"]
+    assert not form.get("description_placeholders")
+    assert form["data_schema"]({}) == {"scan_interval_minutes": 5}
+    with pytest.raises(vol.Invalid):
+        form["data_schema"]({"scan_interval_minutes": 1})
 
-    done = await opt_flow.async_step_kepco_options({"regenerate_webhook": True})
+    done = await opt_flow.async_step_kepco_options({"scan_interval_minutes": 30})
     assert done["type"] == "create_entry"
-    assert entry.data[CONF_WEBHOOK_ID] != old_id
-    mock_hass.config_entries.async_schedule_reload.assert_called_once_with(
-        entry.entry_id
+    assert done["data"] == {"scan_interval_minutes": 30}
+
+
+def test_kepco_scan_interval_clamps_and_defaults():
+    from custom_components.korea_incubator.kepco.const import kepco_scan_interval
+
+    assert kepco_scan_interval(None) == timedelta(minutes=5)
+    assert kepco_scan_interval({"scan_interval_minutes": 60}) == timedelta(minutes=60)
+    assert kepco_scan_interval({"scan_interval_minutes": 1}) == timedelta(minutes=5)
+    assert kepco_scan_interval({"scan_interval_minutes": 99999}) == timedelta(
+        minutes=1440
     )
+    assert kepco_scan_interval({"scan_interval_minutes": "x"}) == timedelta(minutes=5)
 
 
 def test_parse_rejects_far_future_observed_at():
