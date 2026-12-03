@@ -569,3 +569,21 @@ async def test_bill_preview_isolates_failures_and_propagates_auth():
     client._request_json = AsyncMock(side_effect=KepcoAuthError())
     with pytest.raises(KepcoAuthError):
         await client.async_get_bill_preview()
+
+
+@pytest.mark.asyncio
+async def test_meter_reading_lookup():
+    client = _preview_client()
+    client._request_json = AsyncMock(
+        return_value={"dma_meter": {"LAST_MR_YMD": "20261203"}}
+    )
+    assert await client.async_get_meter_reading() == {"LAST_MR_YMD": "20261203"}
+    assert client._request_json.await_args.args == (
+        "/my/indi/info/mdms/search",
+        {"dma_meter": {"CNTR_NO": "unit", "METR_NO": "meter", "schYm": ""}},
+    )
+    client._request_json = AsyncMock(side_effect=KepcoApiError())
+    assert await client.async_get_meter_reading() == {}
+    client._request_json = AsyncMock(side_effect=KepcoAuthError())
+    with pytest.raises(KepcoAuthError):
+        await client.async_get_meter_reading()

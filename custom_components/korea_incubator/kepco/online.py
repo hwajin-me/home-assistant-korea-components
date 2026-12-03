@@ -840,6 +840,28 @@ class KepcoOnlineClient:
             ("아파트", "오피스텔")
         )
 
+    def _meter_search(self) -> dict[str, str]:
+        return {
+            "CNTR_NO": self._cust_no,
+            "METR_NO": str(self._customer_row.get("DC_L_METER_NO") or ""),
+            "schYm": "",
+        }
+
+    async def async_get_meter_reading(self) -> dict[str, Any]:
+        """Return the latest AMI meter reading (dma_meter), or {} if unavailable."""
+        await self._ensure_customer()
+        try:
+            data = await self._post(
+                MDMS_SEARCH_PATH, "dma_meter", self._meter_search(), "dma_meter"
+            )
+        except KepcoAuthError:
+            raise
+        except KepcoApiError:
+            LOGGER.debug("KEPCO online meter lookup failed")
+            return {}
+        meter = data.get("dma_meter")
+        return meter if isinstance(meter, dict) else {}
+
     async def async_get_bill_preview(self) -> dict[str, Any]:
         """Return the current-period bill preview (houses only).
 
@@ -868,14 +890,7 @@ class KepcoOnlineClient:
             BEFORE_PREVIEW_PATH, "dma_reqParam", base, "dma_resObj"
         )
         meter = bundle["meter"] = await fetch(
-            MDMS_SEARCH_PATH,
-            "dma_meter",
-            {
-                "CNTR_NO": self._cust_no,
-                "METR_NO": str(self._customer_row.get("DC_L_METER_NO") or ""),
-                "schYm": "",
-            },
-            "dma_meter",
+            MDMS_SEARCH_PATH, "dma_meter", self._meter_search(), "dma_meter"
         )
         if before.get("ERR_CODE") != "HXI001":
             return bundle

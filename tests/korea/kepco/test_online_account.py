@@ -7,6 +7,7 @@ import pytest
 from custom_components.korea_incubator.kepco.online_account import (
     build_online_preview_info,
     build_online_usage_info,
+    parse_meter_read_at,
 )
 
 
@@ -195,3 +196,31 @@ def test_partial_preview_keeps_valid_amount():
     assert build_online_preview_info({"preview": preview}) == {
         "result": {"PREDICT_KWH": 0.0}
     }
+
+
+@pytest.mark.parametrize(
+    ("meter", "expected"),
+    [
+        ({"LAST_MR_YMD": "20261203", "LAST_MR_TIME": "1100"}, "2026-12-03T11:00:00"),
+        ({"LAST_MR_YMD": "20261203", "LAST_MR_TIME": "110530"}, "2026-12-03T11:05:30"),
+        ({"LAST_MR_YMD": "20261231", "LAST_MR_TIME": "2400"}, "2027-01-01T00:00:00"),
+    ],
+)
+def test_parse_meter_read_at(meter, expected):
+    read_at = parse_meter_read_at(meter)
+    assert read_at.isoformat() == expected + "+09:00"
+
+
+@pytest.mark.parametrize(
+    "meter",
+    [
+        None,
+        {},
+        {"LAST_MR_YMD": "20261203", "LAST_MR_TIME": ""},
+        {"LAST_MR_YMD": "20261303", "LAST_MR_TIME": "1100"},
+        {"LAST_MR_YMD": "20261203", "LAST_MR_TIME": "2500"},
+        {"LAST_MR_YMD": "2026-12-03", "LAST_MR_TIME": "1100"},
+    ],
+)
+def test_parse_meter_read_at_rejects_malformed(meter):
+    assert parse_meter_read_at(meter) is None

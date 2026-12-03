@@ -12,7 +12,11 @@ from ..utils import TZ_ASIA_SEOUL, parse_date_value
 from .api import KepcoApiClient
 from .exceptions import KepcoApiError, KepcoAuthError
 from .online import KepcoOnlineClient
-from .online_account import build_online_preview_info, build_online_usage_info
+from .online_account import (
+    build_online_preview_info,
+    build_online_usage_info,
+    parse_meter_read_at,
+)
 from .power_planner import (
     DEFAULT_POWER_PLANNER_MAX_AGE,
     PowerPlannerReading,
@@ -23,6 +27,9 @@ from .power_planner import (
 # the live meter, so it is refreshed more often.
 ONLINE_ACCOUNT_TTL = timedelta(hours=6)
 ONLINE_PREVIEW_TTL = timedelta(minutes=30)
+# Use the meter's own reading time for the powerPlanner sample only when it is
+# plausibly the same sample: not after the fetch and not hours older.
+METER_TIME_MAX_LAG = timedelta(hours=3)
 
 
 class KepcoDevice:
@@ -54,6 +61,7 @@ class KepcoDevice:
         self._account_fetched_at: datetime | None = None
         self._preview_usage: dict[str, Any] = {}
         self._preview_fetched_at: datetime | None = None
+        self._meter_read_at: datetime | None = None
         self._online_fields: set[str] = set()
 
     @property
@@ -149,7 +157,8 @@ class KepcoDevice:
                     "KEPCO online powerPlanner failed (%s)", type(err).__name__
                 )
             await self._refresh_online_account()
-            await self._refresh_online_preview()
+            meter = await self._refresh_online_preview()
+            await self._refresh_meter_time(meter)
         except KepcoAuthError as err:
             LOGGER.warning("KEPCO online fallback auth/WAF error: %s", err)
         except KepcoApiError as err:
@@ -189,24 +198,58 @@ class KepcoDevice:
             self._online_usage = usage
             self._account_fetched_at = now
 
-    async def _refresh_online_preview(self) -> None:
-        """Refresh the current-period bill preview (bill so far, projection)."""
+    async def _refresh_online_preview(self) -> Mapping | None:
+        """Refresh the current-period bill preview (bill so far, projection).
+
+        Returns the meter reading fetched along the way, if any.
+        """
         now = datetime.now(TZ_ASIA_SEOUL)
         if self._is_fresh(
             self._preview_fetched_at, self._preview_usage, ONLINE_PREVIEW_TTL, now
         ):
-            return
+            return None
         assert self.online_client is not None
         try:
             bundle = await self.online_client.async_get_bill_preview()
             usage = build_online_preview_info(bundle)
         except Exception as err:
             LOGGER.debug("KEPCO online preview refresh failed (%s)", type(err).__name__)
-            return
+            return None
         # Cache even an empty answer (e.g. apartments) so it is not re-asked
         # on every poll; a later success replaces it.
         self._preview_usage = usage
         self._preview_fetched_at = now
+        meter = bundle.get("meter") if isinstance(bundle, Mapping) else None
+        return meter if isinstance(meter, Mapping) and meter else None
+
+    async def _refresh_meter_time(self, meter: Mapping | None) -> None:
+        """Record when the meter was last read (reusing the preview's lookup)."""
+        if meter is None:
+            assert self.online_client is not None
+            try:
+                meter = await self.online_client.async_get_meter_reading()
+            except Exception as err:
+                LOGGER.debug(
+                    "KEPCO online meter refresh failed (%s)", type(err).__name__
+                )
+                return
+        read_at = parse_meter_read_at(meter)
+        if read_at is not None:
+            self._meter_read_at = read_at
+
+    def _apply_meter_time(self) -> None:
+        """Stamp the online usage sample with the meter's reading time."""
+        reading, read_at = self.last_power_planner, self._meter_read_at
+        if reading is None or read_at is None:
+            return
+        if not timedelta(0) <= reading.observed_at - read_at <= METER_TIME_MAX_LAG:
+            return
+        result = self.data.get("recent_usage", {}).get("result")
+        # Only touch the sample that came from powerPlanner, never legacy's.
+        if isinstance(result, dict) and result.get("ST_TIME") == (
+            reading.observed_at.isoformat()
+        ):
+            result["ST_TIME"] = read_at.isoformat()
 
     def _online_overlay(self) -> dict[str, Any]:
         """Account fields deep-merged with the preview; the preview wins."""
@@ -232,6 +275,7 @@ class KepcoDevice:
         result = usage.get("result")
         if not isinstance(result, dict):
             result = usage["result"] = {}
+        self._apply_meter_time()
         overlay = self._online_overlay()
         for source, target in (
             (overlay, usage),

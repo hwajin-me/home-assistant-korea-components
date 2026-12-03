@@ -4,8 +4,10 @@ import calendar
 import math
 import re
 from collections.abc import Mapping
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
+
+from ..utils import TZ_ASIA_SEOUL
 
 _DAY = timedelta(days=1)
 _DATE = r"(?:\d{8}|(?:\d{4}|\d{2})\.\d{2}\.\d{2})"
@@ -181,3 +183,28 @@ def build_online_preview_info(bundle: Mapping) -> dict:
 
     before = _mapping(bundle.get("before"))
     return _preview_period(before) if before.get("ERR_CODE") == "HXI001" else {}
+
+
+def parse_meter_read_at(meter: Any) -> datetime | None:
+    """Return the AMI meter's last reading time (Asia/Seoul), or None.
+
+    LAST_MR_YMD is YYYYMMDD and LAST_MR_TIME is HHMM (or HHMMSS); "2400" means
+    midnight at the end of that day.
+    """
+    meter = _mapping(meter)
+    ymd, hms = _text(meter.get("LAST_MR_YMD")), _text(meter.get("LAST_MR_TIME"))
+    if not re.fullmatch(r"\d{8}", ymd) or not re.fullmatch(r"\d{4}|\d{6}", hms):
+        return None
+    hour, minute = int(hms[:2]), int(hms[2:4])
+    second = int(hms[4:6]) if len(hms) == 6 else 0
+    try:
+        day = date(int(ymd[:4]), int(ymd[4:6]), int(ymd[6:]))
+        if (hour, minute, second) == (24, 0, 0):
+            return datetime(
+                day.year, day.month, day.day, tzinfo=TZ_ASIA_SEOUL
+            ) + timedelta(days=1)
+        return datetime(
+            day.year, day.month, day.day, hour, minute, second, tzinfo=TZ_ASIA_SEOUL
+        )
+    except ValueError:
+        return None

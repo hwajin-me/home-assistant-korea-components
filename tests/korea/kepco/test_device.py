@@ -1,6 +1,6 @@
 """Test KEPCO device with both mock and real scenarios."""
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -11,6 +11,7 @@ from custom_components.korea_incubator.kepco.exceptions import (
     KepcoApiError,
     KepcoAuthError,
 )
+from custom_components.korea_incubator.utils import TZ_ASIA_SEOUL
 
 
 class TestKepcoDeviceMock:
@@ -291,6 +292,74 @@ class TestKepcoDeviceMock:
         device._preview_fetched_at -= timedelta(minutes=31)
         await device.async_update()
         assert online.async_get_bill_preview.await_count == 2
+
+    @staticmethod
+    def _meter_online(device, read_at):
+        online = device.online_client = AsyncMock()
+        online.login_rejected = False
+        online.logged_in = True
+        online.async_get_power_planner.return_value = {
+            "dma_powerPlanner": {"RETURN_CD": "00", "F_AP_QT": "250.958"}
+        }
+        online.async_get_account_info.return_value = {}
+        meter = {
+            "LAST_MR_YMD": read_at.strftime("%Y%m%d"),
+            "LAST_MR_TIME": read_at.strftime("%H%M"),
+        }
+        online.async_get_bill_preview.return_value = {"meter": meter}
+        online.async_get_meter_reading.return_value = meter
+        return online
+
+    @pytest.mark.asyncio
+    async def test_online_usage_stamped_with_meter_reading_time(
+        self, kepco_device, mock_api_client
+    ):
+        device = kepco_device
+        read_at = (datetime.now(TZ_ASIA_SEOUL) - timedelta(minutes=50)).replace(
+            second=0, microsecond=0
+        )
+        online = self._meter_online(device, read_at)
+        mock_api_client.async_get_recent_usage.side_effect = KepcoApiError("down")
+        await device.async_update()
+        st_time = device.data["recent_usage"]["result"]["ST_TIME"]
+        assert st_time == read_at.isoformat()
+        # The preview's meter lookup is reused: no separate mdms call.
+        online.async_get_meter_reading.assert_not_awaited()
+
+        # Preview still fresh: the meter time comes from a standalone lookup.
+        await device.async_update()
+        online.async_get_meter_reading.assert_awaited_once()
+        assert device.data["recent_usage"]["result"]["ST_TIME"] == st_time
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("offset", [timedelta(hours=4), timedelta(minutes=-30)])
+    async def test_implausible_meter_time_keeps_fetch_time(
+        self, kepco_device, mock_api_client, offset
+    ):
+        device = kepco_device
+        self._meter_online(device, datetime.now(TZ_ASIA_SEOUL) - offset)
+        mock_api_client.async_get_recent_usage.side_effect = KepcoApiError("down")
+        await device.async_update()
+        assert (
+            device.data["recent_usage"]["result"]["ST_TIME"]
+            == device.last_power_planner.observed_at.isoformat()
+        )
+
+    @pytest.mark.asyncio
+    async def test_meter_time_never_touches_legacy_sample(
+        self, kepco_device, mock_api_client
+    ):
+        device = kepco_device
+        self._meter_online(device, datetime.now(TZ_ASIA_SEOUL) - timedelta(minutes=5))
+        mock_api_client.async_get_recent_usage.side_effect = KepcoApiError("down")
+        await device.async_update()
+        legacy_time = datetime.now(TZ_ASIA_SEOUL).isoformat()
+        mock_api_client.async_get_recent_usage.side_effect = None
+        mock_api_client.async_get_recent_usage.return_value = {
+            "result": {"F_AP_QT": "251", "ST_TIME": legacy_time}
+        }
+        await device.async_update()
+        assert device.data["recent_usage"]["result"]["ST_TIME"] == legacy_time
 
 
 class TestKepcoDeviceIntegration:
