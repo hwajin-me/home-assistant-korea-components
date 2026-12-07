@@ -19,4 +19,4 @@ pyproj==3.7.2
 
 # Additional testing utilities
 responses>=0.26.2
-freezegun>=1.2.0
+freezegun>=1.5.5
